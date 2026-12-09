@@ -59,7 +59,13 @@ tr.tot td{font-weight:600;border-bottom:0}
 .tag.st{transform:translate(-50%,-50%);font-size:12px;font-weight:500;font-style:italic;background:rgb(60 56 52/.82);color:#F4F0E8;border-color:transparent;padding:1px 6px}
 #load{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 20px;font-size:15px}
 #hint{position:absolute;left:342px;bottom:16px;font-size:13px;color:var(--soft);background:color-mix(in srgb,var(--panel) 85%,transparent);border-radius:8px;padding:4px 10px}
+#mapctl{position:absolute;right:16px;top:16px;display:flex;flex-direction:column;gap:8px}
+#mapctl button{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--panel);box-shadow:0 2px 8px rgb(0 0 0/.15);cursor:pointer;display:grid;place-items:center;padding:0;color:var(--ink);font:600 14px/1 inherit;font-family:inherit}
+#mapctl button:hover{background:#fff}
+#mapctl button:focus-visible{outline:2px solid #1A73E8;outline-offset:2px}
+#needle{width:26px;height:26px;display:block}
 @media(max-width:700px){
+#mapctl{right:8px;top:auto;bottom:calc(44% + 16px)}
 #panel{top:auto;left:8px;right:8px;bottom:8px;width:auto;max-height:44%;padding:14px 16px}
 h1{font-size:26px}
 #info{left:8px;right:8px;top:8px;bottom:auto;width:auto}
@@ -90,7 +96,7 @@ h1{font-size:26px}
 <label class="tg"><input type="checkbox" id="tBound" checked>Design boundary, 80.4 ha</label>
 <label class="tg"><input type="checkbox" id="tNames">Business names</label>
 <h2>Views</h2>
-<div class="views"><button data-v="all">Overview</button><button data-v="h1">Works quarter H1</button><button data-v="gardens">Garden link</button><button data-v="hub">Mobility hub</button><button data-v="street">Eye level, Mattstedter Weiden</button><button data-v="top">Plan</button></div>
+<div class="views"><button data-v="all">Overview</button><button data-v="h1">Works quarter H1</button><button data-v="gardens">Gardens</button><button data-v="hub">Mobility hub</button><button data-v="street">Eye level, Mattstedter Weiden</button><button data-v="top">Plan</button></div>
 <h2>Proposed housing</h2>
 <table><thead><tr><th>Site</th><th class="n">Floor area</th><th class="n">Homes</th><th class="n">People</th></tr></thead><tbody id="stats"></tbody></table>
 <p class="note">Homes at 76 m² floor area each; people at 31.9 m² per person and 80 % usable floor area (v4 deck, page 11). H1 counts 90 % as housing.</p>
@@ -102,6 +108,10 @@ h1{font-size:26px}
 <p class="note">Buildings and heights: ALKIS and OSM via our Rhino model. Silos removed (demolished). Land parcels: ALKIS, © GDI-Th, CC BY 4.0. The hub is shown as one simple volume.</p>
 </aside>
 <div id="info" hidden><button class="x" id="infoX" aria-label="Close">×</button><h3 id="iT"></h3><dl id="iD"></dl></div>
+<div id="mapctl">
+<button id="compass" title="Face north" aria-label="Compass: face north"><svg id="needle" viewBox="0 0 26 26" aria-hidden="true"><polygon points="13,2 17.5,13 8.5,13" fill="#D93025"/><polygon points="13,24 17.5,13 8.5,13" fill="#9AA0A6"/><text x="13" y="9.6" text-anchor="middle" font-size="5.5" font-weight="700" fill="#fff" font-family="sans-serif">N</text></svg></button>
+<button id="tilt" title="Top view" aria-label="Switch to top view">2D</button>
+</div>
 <div id="hint">Drag to turn · right-drag to pan · scroll to zoom</div>
 <div id="load">Loading the model… <span id="lp"></span></div>
 </div>
@@ -439,6 +449,18 @@ function go(v){const [p,t]=VIEWS[v];const p0=camera.position.clone(),t0=controls
   const start=performance.now();anim=now=>{const k=Math.min((now-start)/900,1),e=k<.5?2*k*k:1-(-2*k+2)**2/2;camera.position.lerpVectors(p0,p1,e);controls.target.lerpVectors(t0,t1,e);if(k>=1)anim=null;};}
 document.querySelectorAll(".views button").forEach(b=>b.onclick=()=>go(b.dataset.v));
 camera.position.set(...VIEWS.all[0]);controls.target.set(...VIEWS.all[1]);
+// Map controls, Google Maps style: compass (needle turns with the view, click = face north) and a 2D/3D tilt button.
+const TOP_PHI=0.001,TILT_PHI=0.9;let lastPhi=TILT_PHI;
+function orbitTo(theta1,phi1){const s=new THREE.Spherical().setFromVector3(camera.position.clone().sub(controls.target));
+  const th0=s.theta,ph0=s.phi,d=Math.atan2(Math.sin(theta1-th0),Math.cos(theta1-th0)),off=new THREE.Vector3();
+  const set=e=>{off.setFromSphericalCoords(s.radius,ph0+(phi1-ph0)*e,th0+d*e);camera.position.copy(controls.target).add(off);};
+  if(matchMedia("(prefers-reduced-motion: reduce)").matches){set(1);return;}
+  const start=performance.now();anim=now=>{const k=Math.min((now-start)/700,1);set(k<.5?2*k*k:1-(-2*k+2)**2/2);if(k>=1)anim=null;};}
+$("compass").addEventListener("click",()=>orbitTo(0,controls.getPolarAngle()));
+$("tilt").addEventListener("click",()=>{const top=controls.getPolarAngle()<0.05;if(!top)lastPhi=controls.getPolarAngle();orbitTo(top?0:controls.getAzimuthalAngle(),top?Math.max(lastPhi,0.6):TOP_PHI);});
+const needle=$("needle"),tiltB=$("tilt");let tiltTop=null;
+function updMapCtl(){needle.style.transform=`rotate(${controls.getAzimuthalAngle()}rad)`;const top=controls.getPolarAngle()<0.05;
+  if(top!==tiltTop){tiltTop=top;tiltB.textContent=top?"3D":"2D";tiltB.title=top?"Tilt to 3D":"Top view";tiltB.setAttribute("aria-label",top?"Switch to 3D view":"Switch to top view");}}
 // picking
 const ray=new THREE.Raycaster(),ptr=new THREE.Vector2();let down=null;
 canvas.addEventListener("pointerdown",e=>{down=[e.clientX,e.clientY];canvas.style.cursor="grabbing";});
@@ -464,7 +486,7 @@ $("infoX").onclick=()=>{$("info").hidden=true;const p=sel;sel=null;if(p!==null)b
 function resize(){const w=canvas.clientWidth,h=canvas.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}
 const ro=new ResizeObserver(resize);ro.observe(canvas);
 const tmp=new THREE.Vector3();
-function frame(now){requestAnimationFrame(frame);if(anim)anim(now);controls.update();renderer.render(scene,camera);
+function frame(now){requestAnimationFrame(frame);if(anim)anim(now);controls.update();updMapCtl();renderer.render(scene,camera);
   const w=canvas.clientWidth,h=canvas.clientHeight;
   for(const t of tags){if(!t.on){t.el.style.display="none";continue}tmp.copy(t.v).project(camera);
     if(tmp.z>1||tmp.x<-1.1||tmp.x>1.1||tmp.y<-1.1||tmp.y>1.1){t.el.style.display="none";continue}
