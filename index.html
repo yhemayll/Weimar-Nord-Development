@@ -55,6 +55,7 @@ tr.tot td{font-weight:600;border-bottom:0}
 .tag.h{background:#2A2420;color:#F4F0E8;border-color:#2A2420}
 .tag.b{font-size:12px;font-weight:400;padding:1px 5px;opacity:.9}
 .tag.np{transform:translate(-50%,-50%);font-size:12px;font-weight:600;background:#1E5AA8;color:#fff;border-color:#164481;padding:1px 6px}
+.tag.gb{transform:translate(-50%,-50%);font-size:12px;font-weight:600;background:#3E7A34;color:#fff;border-color:#2C5A25;padding:1px 7px}
 .tag.hgt{transform:translate(-50%,-50%);font-size:11px;font-weight:600;background:#fff;color:#7E2A1A;border-color:#C8442C;padding:0 5px}
 .tag.st{transform:translate(-50%,-50%);font-size:12px;font-weight:500;font-style:italic;background:rgb(60 56 52/.82);color:#F4F0E8;border-color:transparent;padding:1px 6px}
 #load{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 20px;font-size:15px}
@@ -92,6 +93,8 @@ h1{font-size:26px}
 <label class="tg"><input type="checkbox" id="tSNames" checked>Street names</label>
 <label class="tg"><input type="checkbox" id="tExist" checked>Existing buildings</label>
 <label class="tg"><input type="checkbox" id="tProp" checked><span class="sw" style="background:#C8442C"></span>Proposed housing H1, H2, H4</label>
+<label class="tg"><input type="checkbox" id="tBelt" checked><span class="sw" style="background:linear-gradient(90deg,#A8D08A 0 33%,#C96A52 33% 66%,#E2C48E 66%)"></span>Proposed green belt (footpath, bike lane, green)</label>
+<p class="note" id="beltN" style="margin:0 0 4px 28px"></p>
 <label class="tg"><input type="checkbox" id="tHub" checked><span class="sw" style="background:#2A2420"></span>Mobility hub (simplified)</label>
 <label class="tg"><input type="checkbox" id="tBound" checked>Design boundary, 80.4 ha</label>
 <label class="tg"><input type="checkbox" id="tNames">Business names</label>
@@ -180,7 +183,7 @@ function line(p,y,color,dashed,closed){
   const l=new THREE.Line(g,m);if(dashed)l.computeLineDistances();return l;
 }
 let T_=null,LINK=null,ALLOT=null;
-const groups={gpar:new THREE.Group(),parkT:new THREE.Group(),newp:new THREE.Group(),parcels:new THREE.Group(),oldB:new THREE.Group(),oldT:new THREE.Group(),plots:new THREE.Group(),plotT:new THREE.Group(),trees:new THREE.Group(),streets:new THREE.Group(),exist:new THREE.Group(),site:new THREE.Group(),prop:new THREE.Group(),hub:new THREE.Group(),gs:new THREE.Group(),bound:new THREE.Group()};
+const groups={belt:new THREE.Group(),beltT:new THREE.Group(),beltOldT:new THREE.Group(),gpar:new THREE.Group(),parkT:new THREE.Group(),newp:new THREE.Group(),parcels:new THREE.Group(),oldB:new THREE.Group(),oldT:new THREE.Group(),plots:new THREE.Group(),plotT:new THREE.Group(),trees:new THREE.Group(),streets:new THREE.Group(),exist:new THREE.Group(),site:new THREE.Group(),prop:new THREE.Group(),hub:new THREE.Group(),gs:new THREE.Group(),bound:new THREE.Group()};
 for(const k in groups)scene.add(groups[k]);
 let greenMesh=null;
 let B=[],D=null,mode="use",sel=null;const pickables=[];
@@ -231,6 +234,7 @@ function build(){
   // green street
   const W=D.greenStreet.filter(p=>p[0]<LINK.A[0]);W.push(LINK.A);
   buildGardenParcels();
+  setupBelt();buildBelt();
   // proposals
   const edgeMat=new THREE.LineBasicMaterial({color:"#7E2A1A"});
   D.massing.forEach(m=>{const h=m.f*3.2;const g=extrude(m.p,h,m.z);const mesh=new THREE.Mesh(g,new THREE.MeshLambertMaterial({color:PROP}));mesh.castShadow=mesh.receiveShadow=true;mesh.userData={kind:"prop",m};groups.prop.add(mesh);pickables.push(mesh);
@@ -419,13 +423,61 @@ function buildTrees(){
     for(let y=y0+5,r=0;y<y1-4;y+=8,r++)for(let x=x0+4+(r%2)*5;x<x1-3;x+=10){if(inPoly(x,y,n.p)&&inPoly(x+3,y,n.p)&&inPoly(x-3,y,n.p))park.push([x,y,6+rnd()*3,9+rnd()*4,0]);}
   }
   treeMeshes(park,rnd,groups.parkT);
-  const keep=[],old=[];for(const t of T)(t[4]!==1&&inZone(t[0],t[1])?old:keep).push(t);
+  const keep=[],old=[],beltOld=[];for(const t of T)(inBelt(t[0],t[1])?beltOld:t[4]!==1&&inZone(t[0],t[1])?old:keep).push(t);
+  treeMeshes(beltOld,rnd,groups.beltOldT);treeMeshes(BELT_TREES.map(q=>[q[0],q[1],5.5+rnd()*2,5+rnd()*1.5,0]),rnd,groups.beltT);
   const neu=PLOTS.map((p,i)=>{const c=P(p.a+9-(i%2)*5,p.side*(p.t0+7+(i%3)*3));return[c[0],c[1],3.6+rnd()*1.2,4.2+rnd()*1.2,3]});
   treeMeshes(keep,rnd,groups.trees);treeMeshes(old,rnd,groups.oldT);treeMeshes(neu,rnd,groups.plotT);
   const n=keep.length;
   $("treeN").textContent=`${n.toLocaleString("en")} trees and shrubs: ${T_.osm.length} mapped in OpenStreetMap, ${T_.hub.length} from the hub design, the rest planted as a pattern in woods, parks and gardens.`;
 }
+// ---- Proposed green belt: west–east along existing footpaths, from Mattstedter Weiden to Buttelstedter Straße ----
+// Cross-section, measured from the footpath centre line towards the free side (side +1 = north, −1 = south):
+// footpath 3 m (−1.5…1.5, kept as a footpath) · green 2.5 m · bike lane 3 m · green 2.5 m with trees  → 11 m corridor.
+// Side chosen where existing buildings leave room: north of H1/H4 (sheds 16 m north), south of the Stadtwerke stretch
+// (buildings 5 m north, 12.5 m south), north of the garden path (garden sheds start 28 m north, sit 20 m south).
+// Near Buttelstedter Straße a row of garden sheds (x 530–537) leaves a 2.6 m gap: walking and cycling share the path there.
+const BELT=[
+  {name:"North of H1 and H4",side:1,p:[[-191,124.2],[-181.1,126.8],[-151.9,128],[-73.6,125.9],[59.5,124.2]]},
+  {name:"Stadtwerke stretch",side:-1,p:[[71,115.8],[130.5,112.3],[150.4,111.1],[183.2,107.3],[193.8,107.2],[240.8,106.9],[320,107]]},
+  {name:"Through the gardens",side:1,p:[[327,109.3],[483.4,105.5],[511.8,106.8],[524,109.7],[613,109.7]],pinch:[525,540],newFrom:511.8}
+];
+const LANES=[["green",1.5,4,"#A8D08A",0.22],["bike",4,7,"#C96A52",0.24],["green",7,9.5,"#A8D08A",0.22]];
+let BELT_POLYS=[],BELT_TREES=[];
+function subX(p,x0,x1){const out=[];const at=(a,b,x)=>[x,a[1]+(b[1]-a[1])*(x-a[0])/(b[0]-a[0])];
+  for(let i=0;i<p.length-1;i++){const a=p[i],b=p[i+1];const lo=Math.max(x0,a[0]),hi=Math.min(x1,b[0]);if(hi<=lo)continue;const A=at(a,b,lo),B=at(a,b,hi);if(!out.length)out.push(A);out.push(B);}return out;}
+function offLine(p,d){return p.map((q,i)=>{const a=p[Math.max(0,i-1)],b=p[Math.min(p.length-1,i+1)];let dx=b[0]-a[0],dy=b[1]-a[1];const L=Math.hypot(dx,dy);dx/=L;dy/=L;return[q[0]-dy*d,q[1]+dx*d];});}
+function band(p,a,b){return[...offLine(p,a),...offLine(p,b).reverse()];}
+function lenOf(p){let L=0;for(let i=1;i<p.length;i++)L+=Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]);return L;}
+function setupBelt(){BELT_POLYS=[];BELT_TREES=[];
+  for(const s of BELT){const parts=s.pinch?[subX(s.p,-1e9,s.pinch[0]),subX(s.p,s.pinch[1],1e9)]:[s.p];
+    BELT_POLYS.push(band(s.p,-1.6,1.6));
+    for(const pt of parts){for(const [k,a,b] of LANES)BELT_POLYS.push(band(pt,a*s.side,b*s.side));
+      // trees in the outer green strip, every 12 m
+      const L=lenOf(pt);for(let d=6;d<L-3;d+=12){let acc=0;for(let i=1;i<pt.length;i++){const l=Math.hypot(pt[i][0]-pt[i-1][0],pt[i][1]-pt[i-1][1]);if(acc+l>=d){const t=(d-acc)/l,x=pt[i-1][0]+(pt[i][0]-pt[i-1][0])*t,y=pt[i-1][1]+(pt[i][1]-pt[i-1][1])*t,ux=(pt[i][0]-pt[i-1][0])/l,uy=(pt[i][1]-pt[i-1][1])/l;BELT_TREES.push([x-uy*8.25*s.side,y+ux*8.25*s.side]);break;}acc+=l;}}}}}
+function inBelt(x,y){return BELT_POLYS.some(p=>inPoly(x,y,p));}
+function buildBelt(){
+  const flat=(poly,col,h)=>{try{let g=new THREE.ShapeGeometry(new THREE.Shape(poly.map(v=>new THREE.Vector2(v[0],v[1]))));g.rotateX(-Math.PI/2);g.translate(0,h,0);const m=new THREE.Mesh(g,new THREE.MeshLambertMaterial({color:col}));m.receiveShadow=true;groups.belt.add(m);}catch(e){}};
+  let total=0,bikeL=0,newL=0;
+  for(const s of BELT){total+=lenOf(s.p);
+    // footpath, highlighted (kept for walking); the stretch east of the last existing path end is new
+    flat(band(s.p,-1.5,1.5),"#E2C48E",0.24);
+    if(s.newFrom){const np=subX(s.p,s.newFrom,1e9);newL+=lenOf(np);flat(band(np,-1.5,1.5),"#D9B26E",0.25);}
+    const parts=s.pinch?[subX(s.p,-1e9,s.pinch[0]),subX(s.p,s.pinch[1],1e9)]:[s.p];
+    for(const pt of parts){bikeL+=lenOf(pt);for(const [k,a,b,col,h] of LANES)flat(band(pt,a*s.side,b*s.side),col,h);
+      // dashed centre line on the bike lane
+      const c=offLine(pt,5.5*s.side),seg=[];const L=lenOf(c);let acc=0;
+      for(let i=1;i<c.length;i++){const l=Math.hypot(c[i][0]-c[i-1][0],c[i][1]-c[i-1][1]);for(let d=Math.ceil(acc/4)*4-acc;d<l;d+=4){if(Math.floor((acc+d)/4)%2)continue;const e=Math.min(d+2,l);const P=t=>[c[i-1][0]+(c[i][0]-c[i-1][0])*t/l,c[i-1][1]+(c[i][1]-c[i-1][1])*t/l];seg.push([P(d),P(e)]);}acc+=l;}
+      for(const sg of seg)flat(band(sg,-0.12,0.12),"#FFFFFF",0.26);}
+    if(s.pinch){const sh=subX(s.p,s.pinch[0],s.pinch[1]);flat(band(sh,-1.3,1.3),"#C96A52",0.26);}
+  }
+  // crossings: Industriestraße and Am Alten Speicher (zebra plus bike crossing)
+  for(const [a,b] of [[[59.5,120.5],[71,117.5]],[[320,108],[327,108.6]]]){flat(band([a,b],-2.5,2.5),"#F4F1EA",0.25);flat(band([a,b],2.5,4.5),"#C96A52",0.25);}
+  const W=LANES[LANES.length-1][2]+1.5;
+  $("beltN").textContent=`${(total/1000).toFixed(2)} km from Mattstedter Weiden to Buttelstedter Straße along today's footpaths (${Math.round(newL)} m of new path through the gardens to Buttelstedter Straße). ${W} m corridor: footpath 3 m, green 2.5 m, bike lane 3 m, green 2.5 m with trees, on the side kept free of buildings; walking and cycling share the path for ${BELT[2].pinch[1]-BELT[2].pinch[0]} m between garden sheds.`;
+  addTag("Green belt",-40,131,1,"gb","belt");addTag("Green belt",250,100,1,"gb","belt");addTag("Green belt",420,113,1,"gb","belt");
+}
 function applyToggles(){
+  groups.belt.visible=$("tBelt").checked;groups.beltT.visible=$("tBelt").checked&&$("tTrees").checked;groups.beltOldT.visible=!$("tBelt").checked&&$("tTrees").checked;
   groups.streets.visible=$("tStreets").checked;
   groups.trees.visible=$("tTrees").checked;
   groups.parcels.visible=$("tParc").checked;
@@ -438,7 +490,7 @@ function applyToggles(){
   groups.prop.visible=$("tProp").checked;groups.hub.visible=$("tHub").checked;groups.bound.visible=$("tBound").checked;
   for(const t of tags){t.on=t.group===null||(t.group==="names"?$("tNames").checked:t.group==="streets"?$("tStreets").checked&&$("tSNames").checked:groups[t.group]?.visible);}
 }
-["tNewP","tParc","tTrees","tStreets","tSNames","tExist","tProp","tHub","tBound","tNames"].forEach(id=>$(id).addEventListener("change",applyToggles));
+["tBelt","tNewP","tParc","tTrees","tStreets","tSNames","tExist","tProp","tHub","tBound","tNames"].forEach(id=>$(id).addEventListener("change",applyToggles));
 function setMode(m){mode=m;$("mUse").setAttribute("aria-pressed",m==="use");$("mHeight").setAttribute("aria-pressed",m==="height");legend();bMeshes.forEach(paint);}
 $("mUse").onclick=()=>setMode("use");$("mHeight").onclick=()=>setMode("height");legend();
 // views
