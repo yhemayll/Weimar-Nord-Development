@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Weimar Nord 2030</title>
+<meta name="claude:search" content="Interactive 3D site model of Weimar Nord behind the station, in 2030 with the mobility hub open. Turn and zoom the white massing model, colour buildings by use or by height, click any building for its floors and height, and switch on the proposed housing blocks. Like a physical architecture site model or a city digital twin.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a studio site model shown to tutors and colleagues
+   IDEA the card-and-balsa site model on its base board, lit from the south-west
+   PICTURE the whole of Weimar Nord in 3D, full screen, proposals in terracotta
+   COLOUR board ground, white model, use colours from the group maps, terracotta for new blocks
+   TYPE Jost (Bauhaus-geometric) for everything
+   LAYOUT model fills the screen; floating panel left, info card bottom right; phone: panel as bottom sheet */
+:root{color-scheme:light dark;--bg:light-dark(#ECE7DD,#1C1E21);--panel:light-dark(#FBF9F5,#26292D);--ink:light-dark(#22201D,#EEEAE3);--soft:light-dark(#615B53,#B3ACA2);--line:light-dark(#DDD6CB,#3A3E43);--acc:#C8442C;--sel:#2F6BD8}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.45 Jost,"Futura","Century Gothic",Arial,sans-serif;overflow:hidden}
+#app{position:relative;height:100%}
+canvas#c{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+#panel{position:absolute;left:16px;top:16px;bottom:16px;width:310px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px 20px 16px;overflow-y:auto;box-shadow:0 6px 24px rgb(0 0 0/.08)}
+h1{font-size:34px;line-height:1.05;letter-spacing:-.02em;font-weight:600;margin:0 0 6px}
+.lede{color:var(--soft);margin:0 0 16px}
+h2{font-size:15px;font-weight:600;margin:18px 0 8px}
+.seg{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{font:inherit;color:var(--ink);background:transparent;border:0;min-height:40px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--panel)}
+label.tg{display:flex;align-items:center;gap:10px;min-height:34px;cursor:pointer}
+label.tg input{width:18px;height:18px;accent-color:var(--acc);margin:0}
+.sw{width:14px;height:14px;border-radius:3px;flex:none;border:1px solid rgb(0 0 0/.12)}
+.views{display:flex;flex-wrap:wrap;gap:6px}
+.views button{font:inherit;font-size:14px;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:999px;padding:7px 12px;min-height:36px;cursor:pointer}
+.views button:hover,.seg button:hover{border-color:var(--ink)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--sel);outline-offset:2px}
+#legend{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;font-size:13px}
+#legend div{display:flex;align-items:center;gap:7px}
+.ramp{height:12px;border-radius:6px;background:linear-gradient(90deg,#F3EDE2,#C9B98F,#7D8FA6,#2F3E5C);grid-column:1/-1}
+.rampl{display:flex;justify-content:space-between;grid-column:1/-1;font-size:13px;color:var(--soft)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:left;padding:5px 4px;border-bottom:1px solid var(--line)}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.tot td{font-weight:600;border-bottom:0}
+.note{font-size:13px;color:var(--soft);margin:8px 0 0}
+#info{position:absolute;right:16px;bottom:16px;width:290px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 18px;box-shadow:0 6px 24px rgb(0 0 0/.1)}
+#info h3{margin:0 24px 8px 0;font-size:19px;line-height:1.15;font-weight:600}
+#info dl{display:grid;grid-template-columns:auto 1fr;gap:3px 14px;margin:0;font-size:14px}
+#info dt{color:var(--soft)}#info dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
+#info .x{position:absolute;right:8px;top:8px;width:36px;height:36px;border:0;background:transparent;color:var(--ink);font:inherit;font-size:20px;cursor:pointer;border-radius:8px}
+#tags{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.tag{position:absolute;transform:translate(-50%,-100%);white-space:nowrap;font-size:13px;font-weight:500;color:#22201D;background:rgb(251 249 245/.92);border:1px solid #D7CFC3;border-radius:6px;padding:2px 7px}
+.tag.p{background:var(--acc);color:#fff;border-color:#9E3220;font-weight:600}
+.tag.h{background:#2A2420;color:#F4F0E8;border-color:#2A2420}
+.tag.b{font-size:12px;font-weight:400;padding:1px 5px;opacity:.9}
+.tag.np{transform:translate(-50%,-50%);font-size:12px;font-weight:600;background:#1E5AA8;color:#fff;border-color:#164481;padding:1px 6px}
+.tag.hgt{transform:translate(-50%,-50%);font-size:11px;font-weight:600;background:#fff;color:#7E2A1A;border-color:#C8442C;padding:0 5px}
+.tag.st{transform:translate(-50%,-50%);font-size:12px;font-weight:500;font-style:italic;background:rgb(60 56 52/.82);color:#F4F0E8;border-color:transparent;padding:1px 6px}
+#load{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 20px;font-size:15px}
+#hint{position:absolute;left:342px;bottom:16px;font-size:13px;color:var(--soft);background:color-mix(in srgb,var(--panel) 85%,transparent);border-radius:8px;padding:4px 10px}
+@media(max-width:700px){
+#panel{top:auto;left:8px;right:8px;bottom:8px;width:auto;max-height:44%;padding:14px 16px}
+h1{font-size:26px}
+#info{left:8px;right:8px;top:8px;bottom:auto;width:auto}
+#hint{display:none}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+<canvas id="c" aria-label="3D model of Weimar Nord in 2030"></canvas>
+<div id="tags"></div>
+<aside id="panel">
+<h1>Weimar Nord 2030</h1>
+<p class="lede">The site behind the station once the mobility hub is open, with our proposed housing on top. Drag to turn, scroll to zoom, click a building.</p>
+<h2>Colour buildings by</h2>
+<div class="seg" role="group" aria-label="Colour buildings by"><button id="mUse" aria-pressed="true">Use</button><button id="mHeight" aria-pressed="false">Height</button></div>
+<div id="legend" style="margin-top:10px"></div>
+<h2>Show</h2>
+<label class="tg"><input type="checkbox" id="tNewP"><span class="sw" style="background:#BFD3EE;border:2px dashed #1E5AA8"></span>New parcel layout, with FAR and GSI</label>
+<label class="tg"><input type="checkbox" id="tParc"><span class="sw" style="background:#fff;border:2px solid #8A3B8F"></span>Land parcels, existing (register + garden plots)</label>
+<label class="tg"><input type="checkbox" id="tTrees" checked><span class="sw" style="background:#6F9A55"></span>Trees and green areas</label>
+<label class="tg"><input type="checkbox" id="tStreets" checked><span class="sw" style="background:#9C958C"></span>Streets, paths, rail</label>
+<label class="tg"><input type="checkbox" id="tSNames" checked>Street names</label>
+<label class="tg"><input type="checkbox" id="tExist" checked>Existing buildings</label>
+<label class="tg"><input type="checkbox" id="tProp" checked><span class="sw" style="background:#C8442C"></span>Proposed housing H1, H2, H4</label>
+<label class="tg"><input type="checkbox" id="tHub" checked><span class="sw" style="background:#2A2420"></span>Mobility hub (simplified)</label>
+<label class="tg"><input type="checkbox" id="tBound" checked>Design boundary, 80.4 ha</label>
+<label class="tg"><input type="checkbox" id="tNames">Business names</label>
+<h2>Views</h2>
+<div class="views"><button data-v="all">Overview</button><button data-v="h1">Works quarter H1</button><button data-v="gardens">Garden link</button><button data-v="hub">Mobility hub</button><button data-v="street">Eye level, Mattstedter Weiden</button><button data-v="top">Plan</button></div>
+<h2>Proposed housing</h2>
+<table><thead><tr><th>Site</th><th class="n">Floor area</th><th class="n">Homes</th><th class="n">People</th></tr></thead><tbody id="stats"></tbody></table>
+<p class="note">Homes at 76 m² floor area each; people at 31.9 m² per person and 80 % usable floor area (v4 deck, page 11). H1 counts 90 % as housing.</p>
+<h2>Density on the new plots</h2>
+<table><thead><tr><th>Site</th><th class="n">Net plot</th><th class="n">GSI</th><th class="n">FAR</th><th class="n">Fits</th></tr></thead><tbody id="dens"></tbody></table>
+<p class="note" id="densN"></p>
+<p class="note" id="plotN"></p>
+<p class="note" id="treeN"></p>
+<p class="note">Buildings and heights: ALKIS and OSM via our Rhino model. Silos removed (demolished). Land parcels: ALKIS, © GDI-Th, CC BY 4.0. The hub is shown as one simple volume.</p>
+</aside>
+<div id="info" hidden><button class="x" id="infoX" aria-label="Close">×</button><h3 id="iT"></h3><dl id="iD"></dl></div>
+<div id="hint">Drag to turn · right-drag to pan · scroll to zoom</div>
+<div id="load">Loading the model… <span id="lp"></span></div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const USE={res:["#E3BE45","Residential"],mix:["#E39A55","Mixed use"],com:["#5E9FA3","Shops, services"],ind:["#8C9BAA","Industry, business"],pub:["#9C86C4","Public, education"],lei:["#B5CDA4","Garden sheds"],inf:["#7F8B8F","Utilities, transport"],gar:["#CFC8BD","Garages, canopies"],oth:["#DAD4CA","Other, no data"]};
+const PROP="#C8442C",SEL="#2F6BD8";
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+async function getJSON(url,label){
+  const r=await fetch(url);if(!r.ok)throw new Error(url+" "+r.status);
+  const rd=r.body.getReader();const parts=[];let got=0;
+  for(;;){const{done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;$("lp").textContent=label+" "+Math.round(got/1024)+" KB";}
+  const all=new Uint8Array(got);let o=0;for(const p of parts){all.set(p,o);o+=p.length}
+  return JSON.parse(new TextDecoder().decode(all));
+}
+const canvas=$("c");
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+const scene=new THREE.Scene();
+const camera=new THREE.PerspectiveCamera(38,1,1,9000);
+const controls=new THREE.OrbitControls(camera,canvas);
+controls.enableDamping=true;controls.maxPolarAngle=Math.PI*0.495;controls.minDistance=20;controls.maxDistance=3200;
+scene.add(new THREE.HemisphereLight(0xffffff,0xcfc6b6,0.78));
+const sun=new THREE.DirectionalLight(0xffffff,0.72);sun.position.set(-520,760,620);sun.castShadow=true;
+Object.assign(sun.shadow.camera,{left:-1000,right:1000,top:1000,bottom:-1000,near:10,far:3000});
+sun.shadow.mapSize.set(4096,4096);sun.shadow.bias=-0.0006;scene.add(sun);
+function themeBG(){const dark=document.documentElement.dataset.theme==="dark"||(!document.documentElement.dataset.theme&&matchMedia("(prefers-color-scheme: dark)").matches);const c=new THREE.Color(dark?"#202326":"#E9E4DA");scene.background=c;if(ground)ground.material.color.set(dark?"#2A2D31":"#E4DED3");}
+let ground=null;
+ground=new THREE.Mesh(new THREE.PlaneGeometry(6000,6000),new THREE.MeshLambertMaterial({color:"#E4DED3"}));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+themeBG();
+const mo=new MutationObserver(themeBG);mo.observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change",themeBG);
+const V=(x,y,h)=>new THREE.Vector3(x,h,-y);
+function extrude(p,h,base){
+  const s=new THREE.Shape(p.map(q=>new THREE.Vector2(q[0],q[1])));
+  let g=new THREE.ExtrudeGeometry(s,{depth:Math.max(h,0.5),bevelEnabled:false});
+  if(g.index)g=g.toNonIndexed();
+  g.rotateX(-Math.PI/2);if(base)g.translate(0,base,0);return g;
+}
+function mergeColored(items){
+  let n=0;for(const it of items)n+=it.g.attributes.position.count;
+  const pos=new Float32Array(n*3),nor=new Float32Array(n*3),col=new Float32Array(n*3),owner=new Int32Array(n/3|0);
+  let o=0;
+  for(const it of items){const g=it.g,c=g.attributes.position.count;pos.set(g.attributes.position.array,o*3);
+    if(!g.attributes.normal)g.computeVertexNormals();nor.set(g.attributes.normal.array,o*3);
+    owner.fill(it.i,o/3,(o+c)/3);o+=c;g.dispose();}
+  const geo=new THREE.BufferGeometry();geo.setAttribute("position",new THREE.BufferAttribute(pos,3));geo.setAttribute("normal",new THREE.BufferAttribute(nor,3));geo.setAttribute("color",new THREE.BufferAttribute(col,3));
+  geo.userData.owner=owner;return geo;
+}
+function ribbon(list,w,y){
+  const pos=[];
+  for(const p of list){for(let i=0;i<p.length-1;i++){
+    const a=p[i],b=p[i+1];let dx=b[0]-a[0],dy=b[1]-a[1];const L=Math.hypot(dx,dy)||1;const nx=-dy/L*w/2,ny=dx/L*w/2;
+    const A=V(a[0]+nx,a[1]+ny,y),B=V(a[0]-nx,a[1]-ny,y),C=V(b[0]-nx,b[1]-ny,y),D=V(b[0]+nx,b[1]+ny,y);
+    pos.push(A.x,A.y,A.z,B.x,B.y,B.z,C.x,C.y,C.z,A.x,A.y,A.z,C.x,C.y,C.z,D.x,D.y,D.z);}}
+  const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.Float32BufferAttribute(pos,3));g.computeVertexNormals();return g;
+}
+function line(p,y,color,dashed,closed){
+  const pts=p.map(q=>V(q[0],q[1],y));if(closed)pts.push(pts[0].clone());
+  const g=new THREE.BufferGeometry().setFromPoints(pts);
+  const m=dashed?new THREE.LineDashedMaterial({color,dashSize:6,gapSize:6}):new THREE.LineBasicMaterial({color});
+  const l=new THREE.Line(g,m);if(dashed)l.computeLineDistances();return l;
+}
+let T_=null,LINK=null,ALLOT=null;
+const groups={gpar:new THREE.Group(),parkT:new THREE.Group(),newp:new THREE.Group(),parcels:new THREE.Group(),oldB:new THREE.Group(),oldT:new THREE.Group(),plots:new THREE.Group(),plotT:new THREE.Group(),trees:new THREE.Group(),streets:new THREE.Group(),exist:new THREE.Group(),site:new THREE.Group(),prop:new THREE.Group(),hub:new THREE.Group(),gs:new THREE.Group(),bound:new THREE.Group()};
+for(const k in groups)scene.add(groups[k]);
+let greenMesh=null;
+let B=[],D=null,mode="use",sel=null;const pickables=[];
+const colorFor=(b,i)=>{if(i===sel)return SEL;if(mode==="use")return USE[b.c]?USE[b.c][0]:USE.oth[0];
+  const t=Math.min(Math.max((b.h-3)/27,0),1);const stops=["#F3EDE2","#C9B98F","#7D8FA6","#2F3E5C"];const s=t*3,k=Math.min(Math.floor(s),2);
+  return "#"+new THREE.Color(stops[k]).lerp(new THREE.Color(stops[k+1]),s-k).getHexString();};
+function paint(mesh){const geo=mesh.geometry,own=geo.userData.owner,col=geo.attributes.color.array,c=new THREE.Color();let last=-1;
+  for(let t=0;t<own.length;t++){const i=own[t];if(i!==last){c.set(colorFor(B[i],i));last=i;}for(let v=0;v<3;v++){const j=(t*3+v)*3;col[j]=c.r;col[j+1]=c.g;col[j+2]=c.b;}}
+  geo.attributes.color.needsUpdate=true;}
+const bMeshes=[];
+function legend(){
+  const L=$("legend");
+  if(mode==="use")L.innerHTML=Object.values(USE).map(([c,n])=>`<div><span class="sw" style="background:${c}"></span>${n}</div>`).join("");
+  else L.innerHTML=`<div class="ramp"></div><div class="rampl"><span>3 m</span><span>12 m</span><span>21 m</span><span>30 m +</span></div>`;
+}
+const tags=[];
+function addTag(text,x,y,h,cls,group){const el=document.createElement("div");el.className="tag "+(cls||"");el.textContent=text;$("tags").appendChild(el);tags.push({el,v:V(x,y,h),group});}
+function centroid(p){let x=0,y=0;for(const q of p){x+=q[0];y+=q[1]}return[x/p.length,y/p.length];}
+function homes(m){return Math.round(m.gfa/76)}
+function people(m){return Math.round(m.gfa*(m.s==="H1"?0.9:1)*0.8/31.9)}
+function build(){
+  // ground features
+  // existing open green between the scrub and the allotments, west of Industriestraße (register parcels 60, 62/2: sport and leisure land), marked by the user
+  D.green.push({k:"field",p:[[-149,208.5],[52,206],[45,260],[42,292],[-31,293],[-148,294]]});
+  const gItems=[];const GC={field:"#D2E2C1",allotments:"#CBDDB6",forest:"#AFC79C",wood:"#AFC79C",park:"#BFD6A8",meadow:"#D2E2C1",grass:"#D2E2C1",garden:"#D6E4C8",scrub:"#C2D6AE",playground:"#D2E2C1",cemetery:"#C6D6B8"};
+  const gm=[];
+  D.green.forEach((g,i)=>{try{const s=new THREE.Shape(g.p.map(q=>new THREE.Vector2(q[0],q[1])));let geo=new THREE.ShapeGeometry(s);if(geo.index)geo=geo.toNonIndexed();geo.rotateX(-Math.PI/2);geo.translate(0,0.05+i*0.0005,0);gm.push({g:geo,i,c:GC[g.k]||"#D6E4C8"});}catch(e){}});
+  if(gm.length){const geo=mergeColored(gm);const col=geo.attributes.color.array,own=geo.userData.owner,c=new THREE.Color();for(let t=0;t<own.length;t++){c.set(gm.find(x=>x.i===own[t])?.c||"#D6E4C8");for(let v=0;v<3;v++){const j=(t*3+v)*3;col[j]=c.r;col[j+1]=c.g;col[j+2]=c.b;}}
+    const m=new THREE.Mesh(geo,new THREE.MeshLambertMaterial({vertexColors:true}));m.receiveShadow=true;scene.add(m);greenMesh=m;}
+  const SC={1:[14,"#9C958C",0.14],2:[9,"#B3ACA3",0.12],3:[5,"#C9C2B8",0.1],4:[2.6,"#C2A87E",0.16]};
+  for(const k of [3,2,1,4]){const list=D.streets.filter(s=>s.c===k).map(s=>s.p);const m=new THREE.Mesh(ribbon(list,SC[k][0],SC[k][2]),new THREE.MeshLambertMaterial({color:SC[k][1]}));m.receiveShadow=true;groups.streets.add(m);}
+  const mid=list=>{let best=null,bl=0;for(const p of list){let L=0;for(let i=1;i<p.length;i++)L+=Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]);if(L>bl){bl=L;best=p}}
+    let half=bl/2;for(let i=1;i<best.length;i++){const a=best[i-1],b=best[i],s=Math.hypot(b[0]-a[0],b[1]-a[1]);if(half<=s){const t=half/s;return[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,bl]}half-=s}return[best[0][0],best[0][1],bl];};
+  const byName={};D.streets.filter(s=>s.n&&s.c<=3).forEach(s=>(byName[s.n]=byName[s.n]||[]).push(s.p));
+  for(const [n,list] of Object.entries(byName)){const m=mid(list);if(m[2]>60)addTag(n,m[0],m[1],2,"st","streets");}
+  D.streets.filter(s=>s.c===5).forEach(s=>groups.streets.add(line(s.p,0.3,"#5E564E")));
+  groups.bound.add(line(D.boundary,0.6,"#22201D",true,true));
+  // existing buildings
+  setupLink();
+  const ex=[],st=[],zt=[];
+  B.forEach((b,i)=>{let g;try{g=extrude(b.p,b.h,0)}catch(e){return}const c=centroid(b.p);(b.s?st:inZone(c[0],c[1])?zt:ex).push({g,i});});
+  for(const [arr,grp] of [[ex,groups.exist],[st,groups.site],[zt,groups.oldB]]){if(!arr.length)continue;const m=new THREE.Mesh(mergeColored(arr),new THREE.MeshLambertMaterial({vertexColors:true}));m.castShadow=m.receiveShadow=true;m.userData.kind="b";grp.add(m);bMeshes.push(m);pickables.push(m);paint(m);}
+  // hub
+  const plaza=new THREE.Mesh((()=>{let g=new THREE.ShapeGeometry(new THREE.Shape(D.hubArea.map(q=>new THREE.Vector2(q[0],q[1]))));g.rotateX(-Math.PI/2);g.translate(0,0.2,0);return g})(),new THREE.MeshLambertMaterial({color:"#CFC6B9"}));plaza.receiveShadow=true;groups.hub.add(plaza);
+  groups.hub.add(line(D.hubArea,0.4,"#2A2420",false,true));
+  D.hubBuildings.forEach((h,i)=>{const m=new THREE.Mesh(extrude(h.p,h.h,0),new THREE.MeshLambertMaterial({color:"#3B3632"}));m.castShadow=m.receiveShadow=true;m.userData={kind:"hub",h};groups.hub.add(m);pickables.push(m);});
+  const hc=centroid(D.hubArea);addTag("Mobility hub",hc[0],hc[1],16,"h","hub");
+  // green street
+  const W=D.greenStreet.filter(p=>p[0]<LINK.A[0]);W.push(LINK.A);
+  buildGardenParcels();
+  // proposals
+  const edgeMat=new THREE.LineBasicMaterial({color:"#7E2A1A"});
+  D.massing.forEach(m=>{const h=m.f*3.2;const g=extrude(m.p,h,m.z);const mesh=new THREE.Mesh(g,new THREE.MeshLambertMaterial({color:PROP}));mesh.castShadow=mesh.receiveShadow=true;mesh.userData={kind:"prop",m};groups.prop.add(mesh);pickables.push(mesh);
+    const e=new THREE.LineSegments(new THREE.EdgesGeometry(g),edgeMat);groups.prop.add(e);});
+  const site=k=>D.massing.filter(m=>m.s===k);
+  const tagSite=(k,t)=>{const c=centroid(D.sites[k]);const top=Math.max(...site(k).map(m=>m.z+m.f*3.2));addTag(t,c[0],c[1],top+4,"p","prop");};
+  tagSite("H1","H1 · works quarter");tagSite("H2","H2 · flats over Lidl");tagSite("H4","H4 · senior house");
+  // place names
+  const lab=t=>D.labels.find(l=>l.t===t);
+  [["Hauptbahnhof","Hauptbahnhof"],["Stadtwerke Weimar","Stadtwerke"]].forEach(([t,s])=>{const l=lab(t);if(l)addTag(s,l.x,l.y,14,"",null);});
+  addTag("West homes",-330,220,22,"",null);addTag("East homes",720,160,18,"",null);
+  D.labels.forEach(l=>addTag(l.t,l.x,l.y,9,"b","names"));
+  // stats
+  const rows=["H1","H2","H4"].map(k=>{const ms=site(k);const g=ms.reduce((a,m)=>a+m.gfa,0);const h=ms.reduce((a,m)=>a+homes(m),0);const p=ms.reduce((a,m)=>a+people(m),0);return[k,g,h,p]});
+  const tot=rows.reduce((a,r)=>[a[0],a[1]+r[1],a[2]+r[2],a[3]+r[3]],["Total",0,0,0]);
+  $("stats").innerHTML=[...rows,tot].map((r,i)=>`<tr class="${i===3?"tot":""}"><td>${r[0]}</td><td class="n">${r[1].toLocaleString("en")} m²</td><td class="n">${r[2].toLocaleString("en")}</td><td class="n">${r[3].toLocaleString("en")}</td></tr>`).join("");
+  buildTrees();
+  buildParcels();
+  buildNewParcels();
+  densityTable();
+  applyToggles();
+}
+// §17 BauNVO guide values: general residential WA GSI 0.4 / FAR 1.2; urban area MU GSI 0.8 / FAR 3.0
+function densityTable(){
+  const chk=s=>s.gsi<=0.4&&s.far<=1.2?"WA":s.gsi<=0.8&&s.far<=3.0?"MU":"above MU";
+  const rows=["H1","H2","H4"].map(k=>({k,...siteStats(k)}));
+  const all=rows.reduce((a,r)=>({net:a.net+r.net,fp:a.fp+r.fp,gfa:a.gfa+r.gfa}),{net:0,fp:0,gfa:0});all.gsi=all.fp/all.net;all.far=all.gfa/all.net;
+  $("dens").innerHTML=[...rows,{k:"Total",...all}].map((r,i)=>`<tr class="${i===3?"tot":""}"><td>${r.k}</td><td class="n">${Math.round(r.net).toLocaleString("en")} m²</td><td class="n">${f2(r.gsi)}</td><td class="n">${f2(r.far)}</td><td class="n">${i<3?chk(r):""}</td></tr>`).join("");
+  const h1=rows[0];$("densN").textContent=`Net plot area = building plots only; the public passage and green strip on H1 (${Math.round(h1.area-h1.net).toLocaleString("en")} m²) are left out. Over all of H1 including them, FAR is ${f2(h1.farGross)}. H2 counts the Lidl store (1,727 m², kept) plus the flats on top. "Fits" compares with the §17 BauNVO guide values: general residential (WA) GSI 0.4 / FAR 1.2, urban area (MU) GSI 0.8 / FAR 3.0.`;
+}
+// Land parcels from the official register (ALKIS, GDI-Th, CC BY 4.0): outlines, plus an invisible fill so a click on the ground names the parcel
+let PARC=[];
+const PUSE={Wohnbauflaeche:"Housing",IndustrieUndGewerbeflaeche:"Industry, business",Strassenverkehr:"Road",FlaecheGemischterNutzung:"Mixed use",SportFreizeitUndErholungsflaeche:"Sport, leisure, gardens",FlaecheBesondererFunktionalerPraegung:"Public use",Weg:"Path",Bahnverkehr:"Railway",Gehoelz:"Copse",UnlandVegetationsloseFlaeche:"Bare land",Wald:"Woodland",Landwirtschaft:"Farmland",Platz:"Square"};
+const parcelUse=u=>u.split("|").map(s=>{const k=s.split(";")[0].trim();return PUSE[k.replace(/ /g,"")]||k}).filter((v,i,a)=>a.indexOf(v)===i).join(", ");
+function buildParcels(){
+  const seg=[],fills=[];
+  PARC.forEach((p,i)=>{const q=p.p;for(let j=0;j<q.length-1;j++){const a=V(q[j][0],q[j][1],0.55),b=V(q[j+1][0],q[j+1][1],0.55);seg.push(a.x,a.y,a.z,b.x,b.y,b.z);}
+    try{let g=new THREE.ShapeGeometry(new THREE.Shape(q.map(v=>new THREE.Vector2(v[0],v[1]))));if(g.index)g=g.toNonIndexed();g.rotateX(-Math.PI/2);g.translate(0,0.5,0);fills.push({g,i});}catch(e){}});
+  const eg=new THREE.BufferGeometry();eg.setAttribute("position",new THREE.Float32BufferAttribute(seg,3));
+  groups.parcels.add(new THREE.LineSegments(eg,new THREE.LineBasicMaterial({color:"#8A3B8F"})));
+  const pm=new THREE.Mesh(mergeColored(fills),new THREE.MeshBasicMaterial({visible:false}));pm.userData.kind="parcel";groups.parcels.add(pm);pickables.push(pm);
+}
+// New parcel layout that comes with the proposed buildings. FAR and GSI are worked out from the blocks that stand on each plot,
+// so they update whenever a block changes. H2 keeps the existing Lidl parcel 21/3 and counts the store (1 storey, kept) as well.
+// H1 and H4 plots are cut in Rhino to the cadastral land of the cement works (70/1, 70/5, 70/9, 70/10, 66/2, 65/6, 65/8) and parcel 66/1, so no plot runs into a road
+let NEWP=[];
+const R=(x0,y0,x1,y1)=>[[x0,y0],[x1,y0],[x1,y1],[x0,y1]];
+// H1 2030: six split courtyard blocks (C and L shapes) either side of a north-south passage, two short bars in the middle row
+const H1BLOCKS=[
+  [-74,98,-16,110,6,"NW block, north range, corner"],[-74,74,-62,98,5,"NW block, west wing"],[-74,62,-16,74,5,"NW block, south range"],
+  [-6,98,40,110,5,"NE block, north range"],[28,74,40,98,5,"NE block, east wing"],[-6,62,40,74,5,"NE block, south range"],
+  [-62,30,-20,42,4,"Middle bar W"],[2,30,40,42,4,"Middle bar E"],
+  [-65,-3,-16,9,5,"SW block, north range"],[-65,-26,-53,-3,4,"SW block, west wing"],[-65,-38,-16,-26,5,"SW block, south range"],
+  [-6,-3,40,9,5,"SE block, north range"],[28,-26,40,-3,4,"SE block, east wing"],[-6,-38,40,-26,5,"SE block, south range"]
+].map(([x0,y0,x1,y1,f,t])=>{const fp=(x1-x0)*(y1-y0);return{s:"H1",t,f,z:0,p:R(x0,y0,x1,y1),fp,gfa:fp*f}});
+const polyArea=p=>{let a=0;for(let i=0;i<p.length;i++){const j=(i+1)%p.length;a+=p[i][0]*p[j][1]-p[j][0]*p[i][1]}return Math.abs(a)/2};
+const f2=v=>v.toFixed(2);
+const SH=3.2,topOf=m=>(m.z||0)+m.f*SH;
+function plotStats(np){
+  const area=polyArea(np.p);let fp=np.keepFp||0,gfa=np.keepGfa||0;const fl=[],ht=[];
+  for(const m of D.massing){const c=centroid(m.p);if(inPoly(c[0],c[1],np.p)){gfa+=m.gfa;if(!m.z)fp+=m.fp;fl.push(m.f+(m.z?1:0));ht.push(topOf(m));}}
+  const rng=(a,u)=>!a.length?"–":Math.min(...a)===Math.max(...a)?Math.min(...a).toFixed(u?1:0).replace(/\.0$/,"")+(u||""):Math.min(...a).toFixed(u?1:0).replace(/\.0$/,"")+"–"+Math.max(...a).toFixed(u?1:0).replace(/\.0$/,"")+(u||"");
+  return{area,fp,gfa,gsi:fp/area,far:gfa/area,floors:rng(fl),height:rng(ht," m")};
+}
+function siteStats(s){const ps=NEWP.filter(n=>n.s===s);let a=0,an=0,fp=0,g=0;for(const n of ps){const t=plotStats(n);a+=t.area;if(!n.pub)an+=t.area;fp+=t.fp;g+=t.gfa}return{area:a,net:an,fp,gfa:g,gsi:fp/an,far:g/an,farGross:g/a}}
+function buildNewParcels(){
+  PLOTS.forEach((p,i)=>NEWP.push({id:"G"+(i+1),s:"G",n:"Garden plot",garden:true,p:p.q}));
+  for(const n of NEWP)if(n.nr){const p=PARC.find(q=>q.nr===n.nr&&/Rie/.test(q.l));if(p)n.p=p.p.slice(0,-1);}
+  const seg=[],fills=[];
+  NEWP.forEach((n,i)=>{const q=n.p;for(let j=0;j<q.length;j++){const a=V(q[j][0],q[j][1],0.7),b=V(q[(j+1)%q.length][0],q[(j+1)%q.length][1],0.7);seg.push(a.x,a.y,a.z,b.x,b.y,b.z);}
+    let g=new THREE.ShapeGeometry(new THREE.Shape(q.map(v=>new THREE.Vector2(v[0],v[1]))));if(g.index)g=g.toNonIndexed();g.rotateX(-Math.PI/2);g.translate(0,0.62,0);fills.push({g,i});
+    const t=plotStats(n),c=centroid(q);
+    if(n.garden){if(i===NEWP.length-1){const a=PLOTS.map(p=>polyArea(p.q));const lo=Math.round(Math.min(...a)),hi=Math.round(Math.max(...a));addTag(`${PLOTS.length} garden plots · ${lo===hi?lo:lo+"–"+hi} m² each`,LINK.A[0]+LINK.u[0]*LINK.L*.5,LINK.A[1]+LINK.u[1]*LINK.L*.5,1,"np","newp");}return;}
+    if(n.id!=="H1-G2")addTag(n.pub?`${n.pub===2?"Green strip":"Passage"} · public`:`${n.id} · FAR ${f2(t.far)} · GSI ${f2(t.gsi)}`,c[0],c[1],1,"np","newp");});
+  // height of every proposed block on its roof
+  for(const m of D.massing){const c=centroid(m.p);addTag(`${m.f+(m.z?1:0)}F · ${topOf(m).toFixed(1).replace(/\.0$/,"")} m`,c[0],c[1],topOf(m)+0.5,"hgt","newp");}
+  const eg=new THREE.BufferGeometry();eg.setAttribute("position",new THREE.Float32BufferAttribute(seg,3));
+  const ls=new THREE.LineSegments(eg,new THREE.LineDashedMaterial({color:"#1E5AA8",dashSize:3,gapSize:2}));ls.computeLineDistances();groups.newp.add(ls);
+  const geo=mergeColored(fills);const col=geo.attributes.color.array,own=geo.userData.owner,c=new THREE.Color();
+  for(let t=0;t<own.length;t++){c.set(NEWP[own[t]].garden?"#D6E8B8":NEWP[own[t]].pub===2?"#A9CF8C":NEWP[own[t]].pub?"#D9CFC1":"#BFD3EE");for(let v=0;v<3;v++){const j=(t*3+v)*3;col[j]=c.r;col[j+1]=c.g;col[j+2]=c.b;}}
+  const pm=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:.45,depthWrite:false}));pm.userData.kind="newparcel";groups.newp.add(pm);pickables.push(pm);
+}
+// New link through the allotments: from the end of today's lane to Buttelstedter Straße at Gretelweg
+const BAND=50;
+function setupLink(){
+  const A=[511.8,106.8],Bp=[614,106.5]; // straight on from the end of today's garden path (OSM footway ends at 511.8,106.8) to Buttelstedter Straße
+  const dx=Bp[0]-A[0],dy=Bp[1]-A[1],L=Math.hypot(dx,dy);
+  const u=[dx/L,dy/L],n=[-u[1],u[0]];LINK={A,B:Bp,u,n,L};
+  ALLOT=D.green.find(g=>g.k==="allotments"&&inPoly(540,100,g.p));
+}
+const P=(s,t)=>[LINK.A[0]+LINK.u[0]*s+LINK.n[0]*t,LINK.A[1]+LINK.u[1]*s+LINK.n[1]*t];
+function inZone(){return false;} // the gardens keep their existing plots, sheds and trees
+// Existing allotment plots, traced roughly from the user's sketch on the aerial photo.
+// Sketch pixels -> model metres: x = 328 + (px-690)*0.29, y = 256 - (py-200)*0.29 (Am Alten Speicher at px 690, Buttelstedter Straße at px 1690).
+const SK=([px,py])=>[328+(px-690)*0.29,256-(py-200)*0.29];
+const GROWS=[ // [top line, bottom line, divider x positions]
+  [[[690,272],[1455,305]],[[690,343],[1515,378]],[770,855,880,917,950,985,1020,1195,1240]],
+  [[[690,343],[1515,378]],[[690,415],[1585,458]],[720,780,815,915,950,990,1020,1055,1090,1125,1165,1200,1235,1265,1300,1335,1370,1405,1445,1475]],
+  [[[690,415],[1585,458]],[[680,567],[1610,598]],[720,750,780,810,840,865,895,925,955,985,1015,1050,1085,1120,1150,1185,1215,1255,1290,1330,1370,1405,1440,1470]],
+  [[[680,567],[1610,598]],[[680,715],[1210,740]],[735,765,795,825,855,880,910,940,970,1000,1030,1065,1095,1125,1155,1180,1215,1240,1280]],
+  [[[680,715],[1210,740]],[[680,885],[1240,915]],[700,730,760,810,845,885,925,960,990,1025,1050,1080,1115,1150,1180,1205]]
+];
+const GEXTRA=[[[1210,740],[1300,745],[1300,800],[1430,928],[1240,915],[1250,775]]];
+let GPLOTS=[];
+function buildGardenParcels(){
+  // Adjusted to the mapped garden paths: rows run level at y 235 / 215 / 193.7 / 151 / 107 / 57 (215, 151, 107 and 57 are real paths),
+  // start at the Am Alten Speicher edge (x 326) and stop at the colony's east path (x ≤ 598); the last stretch of each row becomes one more plot.
+  const ROWY=[[235,215],[215,193.7],[193.7,151],[151,107],[107,57]];
+  const seg=[],push=(p,q)=>{const a=V(p[0],p[1],0.45),b=V(q[0],q[1],0.45);seg.push(a.x,a.y,a.z,b.x,b.y,b.z);};
+  const X=px=>328+(px-690)*0.29;
+  GROWS.forEach(([top,bot,div],r)=>{
+    const [yt,yb]=ROWY[r];const xEnd=Math.min(598,X(Math.min(top[1][0],bot[1][0])));
+    const xs=[326,...div.map(X).filter(x=>x>330&&x<xEnd-4),xEnd];
+    push([326,yt],[xEnd,yt]);push([326,yb],[xEnd,yb]);
+    for(const x of xs)push([x,yt],[x,yb]);
+    for(let i=0;i<xs.length-1;i++)GPLOTS.push([[xs[i],yb],[xs[i+1],yb],[xs[i+1],yt],[xs[i],yt]]);
+  });
+  // corner plot west of the diagonal footpath (483,105)–(537,57)
+  const tri=[[X(1210),107],[483.4,107],[536.6,57.5],[X(1210),57]];for(let i=0;i<4;i++)push(tri[i],tri[(i+1)%4]);GPLOTS.push(tri);
+  const eg=new THREE.BufferGeometry();eg.setAttribute("position",new THREE.Float32BufferAttribute(seg,3));
+  groups.parcels.add(new THREE.LineSegments(eg,new THREE.LineBasicMaterial({color:"#8A3B8F"}))); // shown with the existing land parcels
+  const a=GPLOTS.map(polyArea).sort((x,y)=>x-y);
+  $("plotN").textContent=`Land parcels layer: besides the register, it shows ${GPLOTS.length} existing allotment plots inside the garden colony, traced roughly from the aerial photo (typical plot about ${Math.round(a[a.length>>1])} m²); the register itself only splits the colony into a few large parcels.`;
+}
+let PLOTS=[];
+function buildPlots(){
+  // two rows of plots each side of the link, 14 m wide x 20 m deep (about 280 m², within the 400 m² of the BKleingG), a 2.5 m side path between rows
+  const rows=[[5,25],[27.5,47.5]],W=14,s0=3,n=Math.floor((LINK.L-s0-4)/W);
+  const pos=[],col=[],edges=[],c=new THREE.Color();let k=0;
+  for(const side of [1,-1])for(const [t0,t1] of rows)for(let i=0;i<n;i++){
+    const a=s0+i*W,b=a+W,q=[P(a,side*t0),P(b,side*t0),P(b,side*t1),P(a,side*t1)];
+    const mc=P((a+b)/2,side*(t0+t1)/2);if(!inPoly(mc[0],mc[1],ALLOT.p))continue;
+    PLOTS.push({q,side,a,b,t0,t1});
+    c.set(k++%2?"#C9DDAE":"#BCD59E");
+    for(const j of [0,1,2,0,2,3]){const v=V(q[j][0],q[j][1],0.18);pos.push(v.x,v.y,v.z);col.push(c.r,c.g,c.b);}
+    for(let j=0;j<4;j++){const v1=V(q[j][0],q[j][1],0.32),v2=V(q[(j+1)%4][0],q[(j+1)%4][1],0.32);edges.push(v1.x,v1.y,v1.z,v2.x,v2.y,v2.z);}
+  }
+  const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.Float32BufferAttribute(pos,3));g.setAttribute("color",new THREE.Float32BufferAttribute(col,3));g.computeVertexNormals();
+  const m=new THREE.Mesh(g,new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}));m.receiveShadow=true;groups.plots.add(m);
+  const eg=new THREE.BufferGeometry();eg.setAttribute("position",new THREE.Float32BufferAttribute(edges,3));groups.plots.add(new THREE.LineSegments(eg,new THREE.LineBasicMaterial({color:"#4E7A3A"})));
+  // side paths between the rows
+  for(const side of [1,-1]){const sp=new THREE.Mesh(ribbon([[P(s0,side*26.25),P(s0+n*W,side*26.25)]],2.5,0.2),new THREE.MeshLambertMaterial({color:"#D9CFC1"}));groups.plots.add(sp);}
+  // one small arbour per plot, at the back corner
+  const box=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshLambertMaterial({color:"#B5CDA4"}),PLOTS.length);const o=new THREE.Object3D();
+  PLOTS.forEach((p,i)=>{const c=P(p.a+2.5+(i%2)*8,p.side*(p.t1-2.5));o.position.set(c[0],1.3,-c[1]);o.scale.set(3.2,2.6,3.2);o.rotation.set(0,Math.atan2(LINK.u[1],LINK.u[0]),0);o.updateMatrix();box.setMatrixAt(i,o.matrix);});
+  box.castShadow=box.receiveShadow=true;groups.plots.add(box);
+  $("plotN").textContent=`${PLOTS.length} new garden plots of about 280 m² along the link, in two rows each side with a side path; the old sheds and trees in this strip go.`;
+}
+function treeMeshes(T,rnd,grp){
+  const n=T.length;if(!n)return;
+  const crown=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.5,1),new THREE.MeshLambertMaterial({flatShading:true}),n);
+  const trunk=new THREE.InstancedMesh(new THREE.CylinderGeometry(0.5,0.6,1,5),new THREE.MeshLambertMaterial({color:"#6B5747"}),n);
+  const CC=[["#6F9A55","#5E8B4A","#7FA862","#55803F"],["#79A85C","#8DB86E"],["#8BA668","#9DB277"],["#93B36C","#A3BD78"]];
+  const o=new THREE.Object3D(),c=new THREE.Color();
+  T.forEach((t,i)=>{const [x,y,w,h,k]=t,ch=k===2?h:h*.62,tr=h-ch*0.8;
+    o.position.set(x,h-ch/2,-y);o.scale.set(w,ch,w);o.rotation.set(0,rnd()*6.3,0);o.updateMatrix();crown.setMatrixAt(i,o.matrix);
+    o.position.set(x,tr/2,-y);o.scale.set(Math.max(w*.06,.25),Math.max(tr,.1),Math.max(w*.06,.25));o.rotation.set(0,0,0);o.updateMatrix();trunk.setMatrixAt(i,o.matrix);
+    const pal=CC[k];c.set(pal[Math.floor(rnd()*pal.length)]);crown.setColorAt(i,c);});
+  crown.castShadow=trunk.castShadow=true;crown.receiveShadow=true;grp.add(crown,trunk);
+}
+function inPoly(x,y,p){let c=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const a=p[i],b=p[j];if((a[1]>y)!==(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])c=!c}return c}
+function buildTrees(){
+  let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+  // grid of building footprints, so planted trees never stand inside a building
+  const G=25,grid=new Map();
+  B.forEach((b,i)=>{let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const q of b.p){x0=Math.min(x0,q[0]);x1=Math.max(x1,q[0]);y0=Math.min(y0,q[1]);y1=Math.max(y1,q[1])}
+    for(let gx=Math.floor(x0/G);gx<=Math.floor(x1/G);gx++)for(let gy=Math.floor(y0/G);gy<=Math.floor(y1/G);gy++){const k=gx+","+gy;if(!grid.has(k))grid.set(k,[]);grid.get(k).push(i)}});
+  const free=(x,y)=>{if(inPoly(x,y,D.hubArea))return false;for(const m of D.massing)if(inPoly(x,y,m.p))return false;
+    const l=grid.get(Math.floor(x/G)+","+Math.floor(y/G));if(l)for(const i of l)if(inPoly(x,y,B[i].p))return false;return true};
+  const T=[];// x,y,crown diameter,height,kind 0 tree 1 hub 2 shrub 3 fruit
+  for(const t of T_.osm){if(free(t[0],t[1]))T.push([t[0],t[1],t[2]?6.5:8+rnd()*4,t[2]?10:11+rnd()*6,0])}
+  for(const t of T_.hub)T.push([t[0],t[1],t[3],t[3]*1.25,1]);
+  const FILL={field:[450,0],forest:[55,0],wood:[55,0],scrub:[45,2],park:[220,0],cemetery:[160,0],allotments:[260,3],garden:[320,3],village_green:[300,0],recreation_ground:[600,0],playground:[400,0],nature_reserve:[70,0],heath:[120,2]};
+  for(const g of D.green){const f=FILL[g.k];if(!f)continue;let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const q of g.p){x0=Math.min(x0,q[0]);x1=Math.max(x1,q[0]);y0=Math.min(y0,q[1]);y1=Math.max(y1,q[1])}
+    const s=Math.sqrt(f[0]);for(let x=x0+rnd()*s;x<x1;x+=s)for(let y=y0+rnd()*s;y<y1;y+=s){const px=x+(rnd()-.5)*s*.8,py=y+(rnd()-.5)*s*.8;if(!inPoly(px,py,g.p)||!free(px,py))continue;
+      if(f[1]===0)T.push([px,py,6+rnd()*5,9+rnd()*9,0]);else if(f[1]===2)T.push([px,py,3+rnd()*2.5,2.5+rnd()*2.5,2]);else T.push([px,py,3.5+rnd()*1.5,4+rnd()*1.5,3]);}}
+  // wooded strip between Mattstedter Weiden, the green street and the senior-house site (seen on the aerial photo, missing in OpenStreetMap)
+  const WOOD=[[-186,58],[-78,58],[-78,112],[-190,116]],inSite=(x,y)=>Object.values(D.sites).some(p=>inPoly(x,y,p));
+  for(let x=-186;x<-78;x+=8)for(let y=58;y<116;y+=8){const px=x+(rnd()-.5)*6,py=y+(rnd()-.5)*6;if(inPoly(px,py,WOOD)&&!inSite(px,py)&&free(px,py))T.push([px,py,6+rnd()*5,9+rnd()*8,0]);}
+  // green strip on Industriestraße: lawn plus two staggered rows of trees (part of the proposal)
+  const park=[];
+  for(const n of NEWP.filter(n=>n.pub===2)){
+    let g=new THREE.ShapeGeometry(new THREE.Shape(n.p.map(v=>new THREE.Vector2(v[0],v[1]))));g.rotateX(-Math.PI/2);g.translate(0,0.35,0);
+    const m=new THREE.Mesh(g,new THREE.MeshLambertMaterial({color:"#B9D69C"}));m.receiveShadow=true;groups.prop.add(m);
+    let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const q of n.p){x0=Math.min(x0,q[0]);x1=Math.max(x1,q[0]);y0=Math.min(y0,q[1]);y1=Math.max(y1,q[1])}
+    for(let y=y0+5,r=0;y<y1-4;y+=8,r++)for(let x=x0+4+(r%2)*5;x<x1-3;x+=10){if(inPoly(x,y,n.p)&&inPoly(x+3,y,n.p)&&inPoly(x-3,y,n.p))park.push([x,y,6+rnd()*3,9+rnd()*4,0]);}
+  }
+  treeMeshes(park,rnd,groups.parkT);
+  const keep=[],old=[];for(const t of T)(t[4]!==1&&inZone(t[0],t[1])?old:keep).push(t);
+  const neu=PLOTS.map((p,i)=>{const c=P(p.a+9-(i%2)*5,p.side*(p.t0+7+(i%3)*3));return[c[0],c[1],3.6+rnd()*1.2,4.2+rnd()*1.2,3]});
+  treeMeshes(keep,rnd,groups.trees);treeMeshes(old,rnd,groups.oldT);treeMeshes(neu,rnd,groups.plotT);
+  const n=keep.length;
+  $("treeN").textContent=`${n.toLocaleString("en")} trees and shrubs: ${T_.osm.length} mapped in OpenStreetMap, ${T_.hub.length} from the hub design, the rest planted as a pattern in woods, parks and gardens.`;
+}
+function applyToggles(){
+  groups.streets.visible=$("tStreets").checked;
+  groups.trees.visible=$("tTrees").checked;
+  groups.parcels.visible=$("tParc").checked;
+  groups.newp.visible=$("tNewP").checked;
+  groups.parkT.visible=$("tProp").checked&&$("tTrees").checked;
+  const plan=false;groups.plots.visible=plan;groups.plotT.visible=plan&&$("tTrees").checked;
+  groups.oldT.visible=!plan&&$("tTrees").checked;groups.oldB.visible=!plan&&$("tExist").checked;greenMesh&&(greenMesh.visible=$("tTrees").checked);
+  groups.exist.visible=$("tExist").checked;
+  groups.site.visible=$("tExist").checked&&!$("tProp").checked;
+  groups.prop.visible=$("tProp").checked;groups.hub.visible=$("tHub").checked;groups.bound.visible=$("tBound").checked;
+  for(const t of tags){t.on=t.group===null||(t.group==="names"?$("tNames").checked:t.group==="streets"?$("tStreets").checked&&$("tSNames").checked:groups[t.group]?.visible);}
+}
+["tNewP","tParc","tTrees","tStreets","tSNames","tExist","tProp","tHub","tBound","tNames"].forEach(id=>$(id).addEventListener("change",applyToggles));
+function setMode(m){mode=m;$("mUse").setAttribute("aria-pressed",m==="use");$("mHeight").setAttribute("aria-pressed",m==="height");legend();bMeshes.forEach(paint);}
+$("mUse").onclick=()=>setMode("use");$("mHeight").onclick=()=>setMode("height");legend();
+// views
+const VIEWS={all:[[260,900,1150],[60,0,-40]],h1:[[230,230,300],[10,0,-30]],gardens:[[500,190,140],[540,0,-95]],hub:[[-120,260,620],[220,0,300]],street:[[-175,4,-118],[40,12,-40]],top:[[60,1900,-38],[60,0,-40]]};
+let anim=null;
+function go(v){const [p,t]=VIEWS[v];const p0=camera.position.clone(),t0=controls.target.clone(),p1=new THREE.Vector3(...p),t1=new THREE.Vector3(...t);
+  if(matchMedia("(prefers-reduced-motion: reduce)").matches){camera.position.copy(p1);controls.target.copy(t1);return;}
+  const start=performance.now();anim=now=>{const k=Math.min((now-start)/900,1),e=k<.5?2*k*k:1-(-2*k+2)**2/2;camera.position.lerpVectors(p0,p1,e);controls.target.lerpVectors(t0,t1,e);if(k>=1)anim=null;};}
+document.querySelectorAll(".views button").forEach(b=>b.onclick=()=>go(b.dataset.v));
+camera.position.set(...VIEWS.all[0]);controls.target.set(...VIEWS.all[1]);
+// picking
+const ray=new THREE.Raycaster(),ptr=new THREE.Vector2();let down=null;
+canvas.addEventListener("pointerdown",e=>{down=[e.clientX,e.clientY];canvas.style.cursor="grabbing";});
+canvas.addEventListener("pointerup",e=>{canvas.style.cursor="grab";if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>5)return;
+  const r=canvas.getBoundingClientRect();ptr.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(ptr,camera);
+  const hit=ray.intersectObjects(pickables.filter(o=>{let p=o;while(p){if(!p.visible)return false;p=p.parent}return true}),false)[0];
+  const prev=sel;sel=null;
+  if(!hit){$("info").hidden=true;}
+  else if(hit.object.userData.kind==="b"){sel=hit.object.geometry.userData.owner[hit.faceIndex];const b=B[sel];
+    show(b.n||USE[b.c][1],[["Use",b.u||USE[b.c][1]],["Floors",b.f||"–"],["Height",b.h.toFixed(1)+" m"],["Footprint",b.a?b.a.toLocaleString("en")+" m²":"–"],["Group",USE[b.c][1]]]);}
+  else if(hit.object.userData.kind==="prop"){const m=hit.object.userData.m;show(m.t,[["Site",m.s],["Storeys",m.f+(m.z?" (above the store)":"")],["Height",topOf(m).toFixed(1)+" m"+(m.z?" (roof, incl. store)":"")],["Footprint",m.fp.toLocaleString("en")+" m²"],["Floor area",m.gfa.toLocaleString("en")+" m²"],["Homes, about",homes(m)],["People, about",people(m)]]);}
+  else if(hit.object.userData.kind==="newparcel"){const n=NEWP[hit.object.geometry.userData.owner[hit.faceIndex]],t=plotStats(n);
+    if(n.garden)show(n.id+" · garden plot",[["Area",Math.round(t.area)+" m²"],["Allotment limit (BKleingG §3)","400 m² · fits"],["Arbour","about 10 m² (limit 24 m²)"],["Access","from the new garden path"]]);
+    else show(n.id+" · "+n.n,n.pub?[["Area",Math.round(t.area).toLocaleString("en")+" m²"],["Use",n.pub===2?"Green strip with trees, public":"Footpath between the blocks, public"]]:[["Plot area",Math.round(t.area).toLocaleString("en")+" m²"],["Footprint",Math.round(t.fp).toLocaleString("en")+" m²"],["Floor area",Math.round(t.gfa).toLocaleString("en")+" m²"],["GSI",f2(t.gsi)],["FAR",f2(t.far)],["Storeys",t.floors],["Building height",t.height]]);}
+  else if(hit.object.userData.kind==="parcel"){const p=PARC[hit.object.geometry.userData.owner[hit.faceIndex]];
+    show("Parcel "+p.nr,[["District",p.fl],["Area",p.a.toLocaleString("en")+" m²"],["Location",p.l||"–"],["Use",parcelUse(p.u)]]);}
+  else if(hit.object.userData.kind==="hub"){const h=hit.object.userData.h;show("Mobility hub (simplified)",[["Status","Open in 2030"],["Height",h.h+" m"],["Footprint",h.a.toLocaleString("en")+" m²"]]);}
+  if(prev!==sel)bMeshes.forEach(paint);
+});
+function show(t,rows){$("iT").textContent=t;$("iD").innerHTML=rows.map(([k,v])=>`<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("");$("info").hidden=false;}
+$("infoX").onclick=()=>{$("info").hidden=true;const p=sel;sel=null;if(p!==null)bMeshes.forEach(paint);};
+// loop
+function resize(){const w=canvas.clientWidth,h=canvas.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}
+const ro=new ResizeObserver(resize);ro.observe(canvas);
+const tmp=new THREE.Vector3();
+function frame(now){requestAnimationFrame(frame);if(anim)anim(now);controls.update();renderer.render(scene,camera);
+  const w=canvas.clientWidth,h=canvas.clientHeight;
+  for(const t of tags){if(!t.on){t.el.style.display="none";continue}tmp.copy(t.v).project(camera);
+    if(tmp.z>1||tmp.x<-1.1||tmp.x>1.1||tmp.y<-1.1||tmp.y>1.1){t.el.style.display="none";continue}
+    t.el.style.display="block";t.el.style.left=((tmp.x+1)/2*w).toFixed(1)+"px";t.el.style.top=((1-tmp.y)/2*h).toFixed(1)+"px";}}
+requestAnimationFrame(frame);
+Promise.all([getJSON("context.json","context"),getJSON("buildings.json","buildings"),getJSON("trees.json","trees"),getJSON("parcels.json","parcels"),getJSON("newparcels.json","new plots")]).then(([c,b,t,pc,np])=>{D=c;D.massing=[...H1BLOCKS,...D.massing.filter(m=>m.s!=="H1")];
+  // keep the green strip off Industriestraße: clamp each (densified) edge point to 1 m west of the kerb (centreline − 4.5 m road half-width − 1 m)
+  {const cx=y=>{let best=null,bd=1e9;for(const s of c.streets.filter(s=>s.n==="Industriestraße"))for(let i=0;i<s.p.length-1;i++){const [a,b]=[s.p[i],s.p[i+1]];const lo=Math.min(a[1],b[1]),hi=Math.max(a[1],b[1]);if(y>=lo&&y<=hi&&hi>lo){const x=a[0]+(b[0]-a[0])*(y-a[1])/(b[1]-a[1]);const d=Math.abs(x-60);if(d<bd){bd=d;best=x;}}}return best;};
+   for(const q of np.filter(q=>q.pub===2)){const out=[];const P=q.p;for(let i=0;i<P.length;i++){const a=P[i],b=P[(i+1)%P.length];const n=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/2));for(let k=0;k<n;k++){const t=k/n;let x=a[0]+(b[0]-a[0])*t,y=a[1]+(b[1]-a[1])*t;const r=cx(y);if(r!==null)x=Math.min(x,r-5.5);out.push([x,y]);}}q.p=out;q.a=Math.round(polyArea(out));}}
+  NEWP=[...np,{id:"H2",s:"H2",n:"Lidl parcel 21/3 (kept)",nr:"21/3",keepFp:1727,keepGfa:1727}];B=b.filter(x=>x.u!=="Funkmast");T_=t;PARC=pc;$("lp").textContent="building 3D…";setTimeout(()=>{build();$("load").remove();},20);})
+ .catch(err=>{$("load").textContent="The model data could not be loaded: "+err.message;});
+}
+</script>
+</body>
+</html>
