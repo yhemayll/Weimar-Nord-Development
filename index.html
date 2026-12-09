@@ -440,18 +440,27 @@ function buildTrees(){
 // Widths follow the German street design guidelines (ERA 2010 / RASt 06): two-way bike path 3.0 m, footpath ≥ 2.5 m,
 // verge ≥ 1.75 m between them. Where the bike lane changes side of the footpath (Industriestraße, Am Alten Speicher)
 // it crosses the street on a red bike crossing next to a zebra crossing, in a smooth S-curve.
-// lanes = x range where green strips and bike lane run beside the footpath; the gaps are the crossings.
+// trim = metres left out at the start and end of each stretch, where the bike lane leaves for a crossing.
+// The garden stretch follows the garden path at y ≈ 151 (north side: one shed within the corridor; sheds sit 2–5 m south).
+// It is reached by turning north along the west side of Am Alten Speicher (new footpath there, 44 m) and crossing the street.
 const BELT=[
-  {name:"North of H1 and H4",side:1,lanes:[-1e9,46],p:[[-191,124.2],[-181.1,126.8],[-151.9,128],[-73.6,125.9],[59.5,124.2]]},
-  {name:"Stadtwerke stretch",side:-1,lanes:[86,308],p:[[71,115.8],[130.5,112.3],[150.4,111.1],[183.2,107.3],[193.8,107.2],[240.8,106.9],[320,107]]},
-  {name:"Through the gardens",side:1,lanes:[340,1e9],p:[[327,109.3],[483.4,105.5],[511.8,106.8],[524,109.7],[613,109.7]],newFrom:511.8}
+  {name:"North of H1 and H4",side:1,trim:[0,13.5],p:[[-191,124.2],[-181.1,126.8],[-151.9,128],[-73.6,125.9],[59.5,124.2]]},
+  {name:"Stadtwerke stretch",side:-1,trim:[15,10],p:[[71,115.8],[130.5,112.3],[150.4,111.1],[183.2,107.3],[193.8,107.2],[240.8,106.9],[318.5,107]]},
+  {name:"Along Am Alten Speicher",side:1,trim:[8,9],p:[[318.5,107],[318.5,151.3]],newFrom:[-1e9,1e9]},
+  {name:"Through the gardens",side:1,trim:[12,0],p:[[326.5,151.3],[413.2,150.8],[595.3,151],[613.5,151]],newFrom:[595.3,1e9]}
 ];
+function subD(p,a,b){const L=lenOf(p),d1=L-b,out=[];let acc=0;
+  for(let i=1;i<p.length;i++){const A=p[i-1],B=p[i],l=Math.hypot(B[0]-A[0],B[1]-A[1]);const lo=Math.max(a,acc),hi=Math.min(d1,acc+l);
+    if(hi>lo){const P=d=>[A[0]+(B[0]-A[0])*(d-acc)/l,A[1]+(B[1]-A[1])*(d-acc)/l];if(!out.length)out.push(P(lo));out.push(P(hi));}acc+=l;}return out;}
+const laneLine=s=>subD(s.p,s.trim[0],s.trim[1]);
 // bike crossings: from the end of one bike lane to the start of the next (S-curve with tangents along the lanes)
 function beltConnectors(){const out=[];for(let i=0;i<BELT.length-1;i++){const A=BELT[i],Bn=BELT[i+1];
-  const pa=offLine(subX(A.p,-1e9,A.lanes[1]),5.5*A.side),pb=offLine(subX(Bn.p,Bn.lanes[0],1e9),5.5*Bn.side);
-  const P0=pa[pa.length-1],P3=pb[0],k=(P3[0]-P0[0])*0.55,P1=[P0[0]+k,P0[1]],P2=[P3[0]-k,P3[1]];const c=[];
+  const pa=offLine(laneLine(A),5.5*A.side),pb=offLine(laneLine(Bn),5.5*Bn.side);
+  const P0=pa[pa.length-1],P3=pb[0],q=pa[pa.length-2],r=pb[1];
+  const da=[P0[0]-q[0],P0[1]-q[1]],db=[r[0]-P3[0],r[1]-P3[1]],na=Math.hypot(...da),nb=Math.hypot(...db);
+  const k=Math.hypot(P3[0]-P0[0],P3[1]-P0[1])*0.5,P1=[P0[0]+da[0]/na*k,P0[1]+da[1]/na*k],P2=[P3[0]-db[0]/nb*k,P3[1]-db[1]/nb*k];const c=[];
   for(let j=0;j<=24;j++){const t=j/24,u=1-t;c.push([0,1].map(d=>u*u*u*P0[d]+3*u*u*t*P1[d]+3*u*t*t*P2[d]+t*t*t*P3[d]));}
-  out.push({curve:c,zebra:[A.p[A.p.length-1],Bn.p[0]]});}return out;}
+  const z=[A.p[A.p.length-1],Bn.p[0]];out.push({curve:c,zebra:Math.hypot(z[1][0]-z[0][0],z[1][1]-z[0][1])>3?z:null});}return out;}
 const LANES=[["green",1.5,4,"#A8D08A",0.22],["bike",4,7,"#C96A52",0.24],["green",7,9.5,"#A8D08A",0.22]];
 let BELT_POLYS=[],BELT_TREES=[];
 function subX(p,x0,x1){const out=[];const at=(a,b,x)=>[x,a[1]+(b[1]-a[1])*(x-a[0])/(b[0]-a[0])];
@@ -461,7 +470,7 @@ function band(p,a,b){return[...offLine(p,a),...offLine(p,b).reverse()];}
 function lenOf(p){let L=0;for(let i=1;i<p.length;i++)L+=Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]);return L;}
 function setupBelt(){BELT_POLYS=[];BELT_TREES=[];
   for(const c of beltConnectors())BELT_POLYS.push(band(c.curve,-1.6,1.6));
-  for(const s of BELT){const parts=[subX(s.p,s.lanes[0],s.lanes[1])];
+  for(const s of BELT){const parts=[laneLine(s)];
     BELT_POLYS.push(band(s.p,-1.6,1.6));
     for(const pt of parts){for(const [k,a,b] of LANES)BELT_POLYS.push(band(pt,a*s.side,b*s.side));
       // trees in the outer green strip, every 12 m
@@ -481,16 +490,16 @@ function buildBelt(){
   for(const s of BELT){total+=lenOf(s.p);
     // footpath, highlighted (kept for walking); the stretch east of the last existing path end is new
     flat(band(s.p,-1.5,1.5),"#E2C48E",0.24);
-    if(s.newFrom){const np=subX(s.p,s.newFrom,1e9);newL+=lenOf(np);flat(band(np,-1.5,1.5),"#D9B26E",0.25);}
-    for(const pt of [subX(s.p,s.lanes[0],s.lanes[1])]){bikeL+=lenOf(pt);for(const [k,a,b,col,h] of LANES)flat(band(pt,a*s.side,b*s.side),col,h);
+    if(s.newFrom){const np=s.p[0][0]===s.p[s.p.length-1][0]?s.p:subX(s.p,s.newFrom[0],s.newFrom[1]);if(np.length>1){newL+=lenOf(np);flat(band(np,-1.5,1.5),"#D9B26E",0.25);}}
+    for(const pt of [laneLine(s)]){bikeL+=lenOf(pt);for(const [k,a,b,col,h] of LANES)flat(band(pt,a*s.side,b*s.side),col,h);
       dashes(offLine(pt,5.5*s.side),4,2,0.12,"#FFFFFF",0.26);}
   }
   // crossings: zebra on the footpath line, red bike crossing as an S-curve joining the bike lanes
-  for(const c of beltConnectors()){flat(band(c.zebra,-2,2),"#8E8A84",0.25);dashes(c.zebra,1,0.5,2,"#FFFFFF",0.255);
+  for(const c of beltConnectors()){if(c.zebra){flat(band(c.zebra,-2,2),"#8E8A84",0.25);dashes(c.zebra,1,0.5,2,"#FFFFFF",0.255);}
     flat(band(c.curve,-1.5,1.5),"#C96A52",0.27);dashes(c.curve,4,2,0.12,"#FFFFFF",0.28);bikeL+=lenOf(c.curve);}
   const W=LANES[LANES.length-1][2]+1.5;
-  $("beltN").textContent=`${(total/1000).toFixed(2)} km from Mattstedter Weiden to Buttelstedter Straße along today's footpaths (${Math.round(newL)} m of new path through the gardens to Buttelstedter Straße). ${W} m corridor (after the German street design guidelines): footpath 3 m, green 2.5 m, two-way bike lane 3 m, green 2.5 m with trees. At Industriestraße and Am Alten Speicher the bike lane changes side on a red bike crossing beside a zebra crossing. ${HIDDEN_B} garden sheds and small buildings in the way are removed for the belt (shown again with the layer off).`;
-  addTag("Green belt",-40,131,1,"gb","belt");addTag("Green belt",250,100,1,"gb","belt");addTag("Green belt",420,113,1,"gb","belt");
+  $("beltN").textContent=`${(total/1000).toFixed(2)} km from Mattstedter Weiden to Buttelstedter Straße along today's footpaths, through the gardens on the middle garden path (${Math.round(newL)} m of new path: along Am Alten Speicher and the last stretch to Buttelstedter Straße). ${W} m corridor (after the German street design guidelines): footpath 3 m, green 2.5 m, two-way bike lane 3 m, green 2.5 m with trees. At Industriestraße and Am Alten Speicher the bike lane changes side on a red bike crossing beside a zebra crossing. ${HIDDEN_B} garden sheds and small buildings in the way are removed for the belt (shown again with the layer off).`;
+  addTag("Green belt",-40,131,1,"gb","belt");addTag("Green belt",250,100,1,"gb","belt");addTag("Green belt",460,158,1,"gb","belt");
 }
 function applyToggles(){
   groups.belt.visible=$("tBelt").checked;groups.beltT.visible=$("tBelt").checked&&$("tTrees").checked;groups.beltOldT.visible=!$("tBelt").checked&&$("tTrees").checked;groups.beltOldB.visible=!$("tBelt").checked&&$("tExist").checked;
