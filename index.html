@@ -223,7 +223,7 @@ function build(){
   groups.bound.add(line(D.boundary,0.6,"#22201D",true,true));
   // existing buildings
   setupLink();
-  setupBelt();setupUnits();
+  setupBelt();setupUnits();setupParks();
   const ex=[],st=[],zt=[],bt=[];
   B.forEach((b,i)=>{let g;try{g=extrude(b.p,b.h,0)}catch(e){return}const c=centroid(b.p);(beltHitsBuilding(b)?bt:b.s?st:inZone(c[0],c[1])?zt:ex).push({g,i});});HIDDEN_B=bt.length;
   for(const [arr,grp] of [[ex,groups.exist],[st,groups.site],[zt,groups.oldB],[bt,groups.beltOldB]]){if(!arr.length)continue;const m=new THREE.Mesh(mergeColored(arr),new THREE.MeshLambertMaterial({vertexColors:true}));m.castShadow=m.receiveShadow=true;m.userData.kind="b";grp.add(m);bMeshes.push(m);pickables.push(m);paint(m);}
@@ -503,6 +503,17 @@ function setupUnits(){UNITS=[];UNIT_GAPS=[];UNIT_ENTRIES=[];let k=0;
   // trees in the green pockets between the clusters; no belt trees in front of an entry
   BELT_TREES=BELT_TREES.filter(t=>!UNIT_ENTRIES.some(e=>e&&Math.abs(t[0]-e[0])<4&&t[1]>150&&t[1]<175));
   for(const g of UNIT_GAPS){const x0=g[0][0],x1=g[1][0];if(x1-x0<6)continue;for(let x=x0+4;x<x1-2;x+=7)BELT_TREES.push([x,g[0][1]+(((x|0)%2)?3.5:7)]);}}
+// ---- Community parks along the belt (shared open space, no buildings) ----
+const circ=(cx,cy,r,n=24)=>Array.from({length:n},(_,i)=>[cx+r*Math.cos(i/n*2*Math.PI),cy+r*Math.sin(i/n*2*Math.PI)]);
+const PARKS=[
+  {name:"Garden triangle",p:[[494,93.3],[494,58],[533.2,58]],plaza:[509,70,5],
+   paths:[[[516,82.8],[509,70]],[[494,66],[509,70]],[[509,70],[525,60]]],trees:[[497.5,62],[497.5,72],[497.5,82],[502,89],[515,61.5],[521,74],[505,78]]},
+  {name:"Buttelstedter corner",p:[[567,67.2],[588.6,67.2],[591.2,82.5],[567,82.5]],plaza:[578,75,4],
+   paths:[[[578,58.7],[578,75]],[[578,75],[590,79]]],trees:[[570,71],[570,79.5],[585.5,80.5],[586,70],[575,81]]}
+];
+function setupParks(){for(const k of PARKS){BELT_POLYS.push(k.p);for(const t of k.trees)BELT_TREES.push(t);}
+  // no belt trees on the park entry paths
+  BELT_TREES=BELT_TREES.filter(t=>!PARKS.some(k=>k.paths.some(([a,b])=>Math.abs(a[0]-b[0])<0.1&&Math.abs(t[0]-a[0])<3&&t[1]>Math.min(a[1],b[1])-1&&t[1]<Math.max(a[1],b[1]))));}
 function inBelt(x,y){return BELT_POLYS.some(p=>inPoly(x,y,p));}
 let HIDDEN_B=0;
 const BELT_CLEAR=[[73.6,127]]; // small utility house (3 m) east of the Industriestraße crossing, moved for the crossing
@@ -532,8 +543,14 @@ function buildBelt(){
   UNITS.forEach(u=>{const m=new THREE.Mesh(extrude(u.p,u.h,0),new THREE.MeshLambertMaterial({color:u.use==="Café"?"#E8B04B":u.use==="Shop"?"#D9925A":"#C9A27A"}));
     m.castShadow=m.receiveShadow=true;m.userData={kind:"unit",u};groups.belt.add(m);pickables.push(m);uFp+=u.area;uGfa+=u.area*u.f;});
   addTag("Workshops, shops, cafés",334,134,9,"gb","belt");
+  // community parks: lawn, paths, a paved gathering circle
+  let parkA=0;
+  for(const k of PARKS){flat(k.p,"#93C46C",0.21);for(const pa of k.paths)flat(band(pa,-1,1),"#EAD8B2",0.23);
+    const [cx,cy,r]=k.plaza;flat(circ(cx,cy,r),"#E0CFAF",0.235);flat(circ(cx,cy,r*0.35),"#93C46C",0.24);
+    let a=0;for(let i=0;i<k.p.length;i++){const P=k.p[i],Q=k.p[(i+1)%k.p.length];a+=P[0]*Q[1]-Q[0]*P[1];}parkA+=Math.abs(a)/2;}
+  addTag("Community park",512,76,1,"gb","belt");addTag("Community park",578,79,1,"gb","belt");
   const W=LANES[LANES.length-1][2]+1.5;
-  $("beltN").textContent=`${(total/1000).toFixed(2)} km from Mattstedter Weiden to Buttelstedter Straße along today's footpaths, through the gardens on the lower garden path and its diagonal branch (${Math.round(newL)} m of new path to Buttelstedter Straße). ${W} m corridor (after the German street design guidelines): footpath 3 m, green 2.5 m, two-way bike lane 3 m, green 2.5 m with trees. At Industriestraße and Am Alten Speicher the bike lane changes side on a red bike crossing beside a zebra crossing. ${HIDDEN_B} garden sheds and small buildings in the way are removed for the belt (shown again with the layer off). Along it: ${UNITS.length} small units for workshops, shops and cafés (${Math.min(...UNITS.map(u=>u.area))}–${Math.max(...UNITS.map(u=>u.area))} m² each, the usual size of a small craft unit; one storey, every third with a studio floor), ${uFp.toLocaleString("en")} m² footprint, ${uGfa.toLocaleString("en")} m² floor area, facing Am Alten Speicher.`;
+  $("beltN").textContent=`${(total/1000).toFixed(2)} km from Mattstedter Weiden to Buttelstedter Straße along today's footpaths, through the gardens on the lower garden path and its diagonal branch (${Math.round(newL)} m of new path to Buttelstedter Straße). ${W} m corridor (after the German street design guidelines): footpath 3 m, green 2.5 m, two-way bike lane 3 m, green 2.5 m with trees. At Industriestraße and Am Alten Speicher the bike lane changes side on a red bike crossing beside a zebra crossing. ${HIDDEN_B} garden sheds and small buildings in the way are removed for the belt (shown again with the layer off). Along it: ${UNITS.length} small units for workshops, shops and cafés (${Math.min(...UNITS.map(u=>u.area))}–${Math.max(...UNITS.map(u=>u.area))} m² each, the usual size of a small craft unit; one storey, every third with a studio floor), ${uFp.toLocaleString("en")} m² footprint, ${uGfa.toLocaleString("en")} m² floor area, facing Am Alten Speicher. Two community parks (${Math.round(parkA).toLocaleString("en")} m² of shared open space, no buildings): the garden triangle beside the diagonal path and the corner by Buttelstedter Straße, each with lawn, trees, paths and a small gathering circle.`;
   addTag("Green belt",-40,131,1,"gb","belt");addTag("Green belt",250,100,1,"gb","belt");addTag("Green belt",420,113,1,"gb","belt");addTag("Green belt",560,67,1,"gb","belt");
 }
 function applyToggles(){
