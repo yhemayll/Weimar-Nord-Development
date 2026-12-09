@@ -207,7 +207,7 @@ function build(){
   D.green.push({k:"field",p:[[-149,208.5],[52,206],[45,260],[42,292],[-31,293],[-148,294]]});
   const gItems=[];const GC={field:"#D2E2C1",allotments:"#CBDDB6",forest:"#AFC79C",wood:"#AFC79C",park:"#BFD6A8",meadow:"#D2E2C1",grass:"#D2E2C1",garden:"#D6E4C8",scrub:"#C2D6AE",playground:"#D2E2C1",cemetery:"#C6D6B8"};
   const gm=[];
-  D.green.forEach((g,i)=>{try{const s=new THREE.Shape(g.p.map(q=>new THREE.Vector2(q[0],q[1])));let geo=new THREE.ShapeGeometry(s);if(geo.index)geo=geo.toNonIndexed();geo.rotateX(-Math.PI/2);geo.translate(0,0.05+i*0.0005,0);gm.push({g:geo,i,c:GC[g.k]||"#D6E4C8"});}catch(e){}});
+  D.green.forEach((g,i)=>{try{const s=new THREE.Shape(g.p.map(q=>new THREE.Vector2(q[0],q[1])));let geo=new THREE.ShapeGeometry(s);if(geo.index)geo=geo.toNonIndexed();geo.rotateX(-Math.PI/2);geo.translate(0,0.03,0);gm.push({g:geo,i,c:GC[g.k]||"#D6E4C8"});}catch(e){}});
   if(gm.length){const geo=mergeColored(gm);const col=geo.attributes.color.array,own=geo.userData.owner,c=new THREE.Color();for(let t=0;t<own.length;t++){c.set(gm.find(x=>x.i===own[t])?.c||"#D6E4C8");for(let v=0;v<3;v++){const j=(t*3+v)*3;col[j]=c.r;col[j+1]=c.g;col[j+2]=c.b;}}
     const m=new THREE.Mesh(geo,new THREE.MeshLambertMaterial({vertexColors:true}));m.receiveShadow=true;scene.add(m);greenMesh=m;}
   const SC={1:[14,"#9C958C",0.14],2:[9,"#B3ACA3",0.12],3:[5,"#C9C2B8",0.1],4:[2.6,"#C2A87E",0.16]};
@@ -496,8 +496,13 @@ Promise.all([getJSON("context.json","context"),getJSON("buildings.json","buildin
   // keep the green strip off Industriestraße: clamp each (densified) edge point to 1 m west of the kerb (centreline − 4.5 m road half-width − 1 m)
   {const cx=y=>{let best=null,bd=1e9;for(const s of c.streets.filter(s=>s.n==="Industriestraße"))for(let i=0;i<s.p.length-1;i++){const [a,b]=[s.p[i],s.p[i+1]];const lo=Math.min(a[1],b[1]),hi=Math.max(a[1],b[1]);if(y>=lo&&y<=hi&&hi>lo){const x=a[0]+(b[0]-a[0])*(y-a[1])/(b[1]-a[1]);const d=Math.abs(x-60);if(d<bd){bd=d;best=x;}}}return best;};
    for(const q of np.filter(q=>q.pub===2)){const out=[];const P=q.p;for(let i=0;i<P.length;i++){const a=P[i],b=P[(i+1)%P.length];const n=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/2));for(let k=0;k<n;k++){const t=k/n;let x=a[0]+(b[0]-a[0])*t,y=a[1]+(b[1]-a[1])*t;const r=cx(y);if(r!==null)x=Math.min(x,r-5.5);out.push([x,y]);}}q.p=out;q.a=Math.round(polyArea(out));}}
-  NEWP=[...np,{id:"H2",s:"H2",n:"Lidl parcel 21/3 (kept)",nr:"21/3",keepFp:1727,keepGfa:1727}];B=b.filter(x=>x.u!=="Funkmast");T_=t;PARC=pc;$("lp").textContent="building 3D…";setTimeout(()=>{build();$("load").remove();},20);})
+  NEWP=[...np,{id:"H2",s:"H2",n:"Lidl parcel 21/3 (kept)",nr:"21/3",keepFp:1727,keepGfa:1727}];B=b.filter(x=>x.u!=="Funkmast");T_=t;PARC=pc;$("lp").textContent="building 3D…";setTimeout(()=>{build();layerFlats();$("load").remove();},20);})
  .catch(err=>{$("load").textContent="The model data could not be loaded: "+err.message;});
+// Flat ground layers (green areas, streets, paths, fills) lie a few cm apart, which flickers (z-fighting) from far away.
+// Draw them first, lowest first, without writing depth: each one paints over the one below, and buildings and trees still hide them.
+function layerFlats(){ground.renderOrder=-3000;scene.traverse(o=>{if(!o.isMesh||o===ground||o.isInstancedMesh)return;const g=o.geometry;if(!g.boundingBox)g.computeBoundingBox();const bb=g.boundingBox;
+  if(bb.max.y-bb.min.y>0.02||bb.max.y>2)return;const mats=Array.isArray(o.material)?o.material:[o.material];if(mats.some(m=>m.transparent))return;
+  mats.forEach(m=>m.depthWrite=false);o.renderOrder=-2000+Math.round(bb.max.y*1000);});}
 }
 </script>
 </body>
