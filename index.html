@@ -57,6 +57,9 @@ tr.tot td{font-weight:600;border-bottom:0}
 .tag.np{transform:translate(-50%,-50%);font-size:12px;font-weight:600;background:#1E5AA8;color:#fff;border-color:#164481;padding:1px 6px}
 .tag.gb{transform:translate(-50%,-50%);font-size:12px;font-weight:600;background:#3E7A34;color:#fff;border-color:#2C5A25;padding:1px 7px}
 .tag.hgt{transform:translate(-50%,-50%);font-size:11px;font-weight:600;background:#fff;color:#7E2A1A;border-color:#C8442C;padding:0 5px}
+.tag.rz{transform:translate(-50%,-50%);font-size:11px;font-weight:600;background:#fff;color:#6E4A33;border-color:#B98A6A;padding:0 5px}
+.tag.dn{transform:translate(-50%,-50%);font-size:12px;font-weight:600;background:#7E2E20;color:#fff;border-color:#5A2A1E;padding:1px 6px}
+#rzDens .sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
 .tag.st{transform:translate(-50%,-50%);font-size:12px;font-weight:500;font-style:italic;background:rgb(60 56 52/.82);color:#F4F0E8;border-color:transparent;padding:1px 6px}
 #load{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 20px;font-size:15px}
 #hint{position:absolute;left:342px;bottom:16px;font-size:13px;color:var(--soft);background:color-mix(in srgb,var(--panel) 85%,transparent);border-radius:8px;padding:4px 10px}
@@ -95,11 +98,20 @@ h1{font-size:26px}
 <label class="tg"><input type="checkbox" id="tProp" checked><span class="sw" style="background:#C8442C"></span>Proposed housing H1, H2, H4</label>
 <label class="tg"><input type="checkbox" id="tBelt" checked><span class="sw" style="background:linear-gradient(90deg,#A8D08A 0 33%,#C96A52 33% 66%,#E2C48E 66%)"></span>Proposed green belt (footpath, bike lane, green)</label>
 <p class="note" id="beltN" style="margin:0 0 4px 28px"></p>
+<label class="tg"><input type="checkbox" id="tRz"><span class="sw" style="background:linear-gradient(90deg,#DDB497 0 34%,#EDB7A9 34% 67%,#9AA6B4 67%)"></span>Future development: Rießnerstraße plan (Kimia &amp; Jeiran)</label>
+<label class="tg"><input type="checkbox" id="tRzD"><span class="sw" style="background:linear-gradient(90deg,#F4E6C4,#EBB77A,#D1763F,#A23B2A)"></span>Density analysis, Rießnerstraße plan</label>
+<div id="rzDens" hidden style="margin:4px 0 8px 28px">
+<div class="rampl" style="display:flex;justify-content:space-between;font-size:12px;color:var(--soft)"><span>FAR 1.4</span><span>1.7</span><span>2.0</span><span>2.3 +</span></div>
+<div style="height:8px;border-radius:4px;background:linear-gradient(90deg,#F4E6C4,#EBB77A,#D1763F,#A23B2A);margin-bottom:6px"></div>
+<table><thead><tr><th>Plot</th><th class="n">GSI</th><th class="n">FAR</th><th class="n">Homes</th><th class="n">People</th></tr></thead><tbody id="rzDensT"></tbody></table>
+<div id="rzBar" style="display:flex;height:10px;border-radius:5px;background:#E6DED2;overflow:hidden;margin:8px 0 2px"></div>
+<p class="note" id="rzDensN" style="margin-top:4px"></p>
+</div>
 <label class="tg"><input type="checkbox" id="tHub" checked><span class="sw" style="background:#2A2420"></span>Mobility hub (simplified)</label>
 <label class="tg"><input type="checkbox" id="tBound" checked>Design boundary, 80.4 ha</label>
 <label class="tg"><input type="checkbox" id="tNames">Business names</label>
 <h2>Views</h2>
-<div class="views"><button data-v="all">Overview</button><button data-v="h1">Works quarter H1</button><button data-v="gardens">Gardens</button><button data-v="hub">Mobility hub</button><button data-v="street">Eye level, Mattstedter Weiden</button><button data-v="top">Plan</button></div>
+<div class="views"><button data-v="all">Overview</button><button data-v="h1">Works quarter H1</button><button data-v="gardens">Gardens</button><button data-v="hub">Mobility hub</button><button data-v="rz">Rießnerstraße plan</button><button data-v="street">Eye level, Mattstedter Weiden</button><button data-v="top">Plan</button></div>
 <h2>Proposed housing</h2>
 <table><thead><tr><th>Site</th><th class="n">Floor area</th><th class="n">Homes</th><th class="n">People</th></tr></thead><tbody id="stats"></tbody></table>
 <p class="note">Homes at 76 m² floor area each; people at 31.9 m² per person and 80 % usable floor area (v4 deck, page 11). H1 counts 90 % as housing.</p>
@@ -108,7 +120,7 @@ h1{font-size:26px}
 <p class="note" id="densN"></p>
 <p class="note" id="plotN"></p>
 <p class="note" id="treeN"></p>
-<p class="note">Buildings and heights: ALKIS and OSM via our Rhino model. Silos removed (demolished). Land parcels: ALKIS, © GDI-Th, CC BY 4.0. The hub is shown as one simple volume.</p>
+<p class="note">Buildings and heights: ALKIS and OSM via our Rhino model. Silos removed (demolished). Rießnerstraße plan: Kimia &amp; Jeiran (IUDD, Dec 2026), plots on ALKIS parcels © GDI-Th, dl-de/by-2-0; its numbers are the authors', rule-based. Land parcels: ALKIS, © GDI-Th, CC BY 4.0. The hub is shown as one simple volume.</p>
 </aside>
 <div id="info" hidden><button class="x" id="infoX" aria-label="Close">×</button><h3 id="iT"></h3><dl id="iD"></dl></div>
 <div id="mapctl">
@@ -183,7 +195,7 @@ function line(p,y,color,dashed,closed){
   const l=new THREE.Line(g,m);if(dashed)l.computeLineDistances();return l;
 }
 let T_=null,LINK=null,ALLOT=null;
-const groups={belt:new THREE.Group(),beltOldB:new THREE.Group(),beltT:new THREE.Group(),beltOldT:new THREE.Group(),gpar:new THREE.Group(),parkT:new THREE.Group(),newp:new THREE.Group(),parcels:new THREE.Group(),oldB:new THREE.Group(),oldT:new THREE.Group(),plots:new THREE.Group(),plotT:new THREE.Group(),trees:new THREE.Group(),streets:new THREE.Group(),exist:new THREE.Group(),site:new THREE.Group(),prop:new THREE.Group(),hub:new THREE.Group(),gs:new THREE.Group(),bound:new THREE.Group()};
+const groups={rz:new THREE.Group(),rzOldB:new THREE.Group(),rzD:new THREE.Group(),belt:new THREE.Group(),beltOldB:new THREE.Group(),beltT:new THREE.Group(),beltOldT:new THREE.Group(),gpar:new THREE.Group(),parkT:new THREE.Group(),newp:new THREE.Group(),parcels:new THREE.Group(),oldB:new THREE.Group(),oldT:new THREE.Group(),plots:new THREE.Group(),plotT:new THREE.Group(),trees:new THREE.Group(),streets:new THREE.Group(),exist:new THREE.Group(),site:new THREE.Group(),prop:new THREE.Group(),hub:new THREE.Group(),gs:new THREE.Group(),bound:new THREE.Group()};
 for(const k in groups)scene.add(groups[k]);
 let greenMesh=null;
 let B=[],D=null,mode="use",sel=null;const pickables=[];
@@ -223,10 +235,10 @@ function build(){
   groups.bound.add(line(D.boundary,0.6,"#22201D",true,true));
   // existing buildings
   setupLink();
-  setupBelt();setupUnits();setupParks();
-  const ex=[],st=[],zt=[],bt=[];
-  B.forEach((b,i)=>{let g;try{g=extrude(b.p,b.h,0)}catch(e){return}const c=centroid(b.p);(beltHitsBuilding(b)?bt:b.s?st:inZone(c[0],c[1])?zt:ex).push({g,i});});HIDDEN_B=bt.length;
-  for(const [arr,grp] of [[ex,groups.exist],[st,groups.site],[zt,groups.oldB],[bt,groups.beltOldB]]){if(!arr.length)continue;const m=new THREE.Mesh(mergeColored(arr),new THREE.MeshLambertMaterial({vertexColors:true}));m.castShadow=m.receiveShadow=true;m.userData.kind="b";grp.add(m);bMeshes.push(m);pickables.push(m);paint(m);}
+  setupBelt();setupUnits();setupParks();buildRz();
+  const ex=[],st=[],zt=[],bt=[],rt=[];
+  B.forEach((b,i)=>{let g;try{g=extrude(b.p,b.h,0)}catch(e){return}const c=centroid(b.p);(beltHitsBuilding(b)?bt:rzHitsBuilding(b)?rt:b.s?st:inZone(c[0],c[1])?zt:ex).push({g,i});});HIDDEN_B=bt.length;
+  for(const [arr,grp] of [[ex,groups.exist],[st,groups.site],[zt,groups.oldB],[bt,groups.beltOldB],[rt,groups.rzOldB]]){if(!arr.length)continue;const m=new THREE.Mesh(mergeColored(arr),new THREE.MeshLambertMaterial({vertexColors:true}));m.castShadow=m.receiveShadow=true;m.userData.kind="b";grp.add(m);bMeshes.push(m);pickables.push(m);paint(m);}
   // hub
   const plaza=new THREE.Mesh((()=>{let g=new THREE.ShapeGeometry(new THREE.Shape(D.hubArea.map(q=>new THREE.Vector2(q[0],q[1]))));g.rotateX(-Math.PI/2);g.translate(0,0.2,0);return g})(),new THREE.MeshLambertMaterial({color:"#CFC6B9"}));plaza.receiveShadow=true;groups.hub.add(plaza);
   groups.hub.add(line(D.hubArea,0.4,"#2A2420",false,true));
@@ -558,8 +570,64 @@ function buildBelt(){
   $("beltN").textContent=`${(total/1000).toFixed(2)} km from Mattstedter Weiden to Buttelstedter Straße along today's footpaths, through the gardens on the lower garden path and its diagonal branch (${Math.round(newL)} m of new path to Buttelstedter Straße). ${W} m corridor (after the German street design guidelines): footpath 3 m, green 2.5 m, two-way bike lane 3 m, green 2.5 m with trees. At Industriestraße and Am Alten Speicher the bike lane changes side on a red bike crossing beside a zebra crossing. ${HIDDEN_B} garden sheds and small buildings in the way are removed for the belt (shown again with the layer off). Along it: ${UNITS.length} small units for workshops, shops and cafés (${Math.min(...UNITS.map(u=>u.area))}–${Math.max(...UNITS.map(u=>u.area))} m² each, the usual size of small craft units and kiosk cafés; mostly one storey), ${uFp.toLocaleString("en")} m² footprint, ${uGfa.toLocaleString("en")} m² floor area: four facing Am Alten Speicher, and three clusters of smaller workshops and cafés with trees between them along the Stadtwerke stretch. Two community parks (${Math.round(parkA).toLocaleString("en")} m² of shared open space, no buildings): the garden triangle beside the diagonal path and the corner by Buttelstedter Straße, each with lawn, trees, paths and a small gathering circle.`;
   addTag("Green belt",-40,131,1,"gb","belt");addTag("Green belt",250,100,1,"gb","belt");addTag("Green belt",420,113,1,"gb","belt");addTag("Green belt",560,67,1,"gb","belt");
 }
+// ---- Future development: Rießnerstraße plan (Kimia & Jeiran, IUDD, Dec 2026), EPSG:25832 → model coordinates.
+// The shift was fitted on the Lidl footprint, which both datasets share (mean error under 1 m).
+const RZ_E=663049.4,RZ_N=5651899.2;let RZ=null;
+const RZ_USE={mixed:"#DDB497",housing:"#EDB7A9",park:"#A9C28E","pocket park":"#A9C28E",woodland:"#8DAE78","memory path":"#B9CF9C"},RZ_CAR="#9AA6B4";
+const RZ_KEPT=["W1","BW"];// woodland and the Buchenwaldbahn trace stay as they are
+function rzLoad(gj){
+  const tr=r=>r.slice(0,-1).map(q=>[q[0]-RZ_E,q[1]-RZ_N]);
+  RZ={plots:[],blds:[]};
+  for(const f of gj.features){const pr=f.properties;if(pr.layer==="model_point"||pr.plot==="H2")continue;// H2 is already in our model
+    const rings=f.geometry.coordinates.map(tr);(pr.layer==="plot"?RZ.plots:RZ.blds).push({...pr,rings,p:rings[0]});}
+  for(const p of RZ.plots){const b=RZ.blds.filter(x=>x.plot===p.id),s=k=>b.reduce((a,x)=>a+(x[k]||0),0);
+    Object.assign(p,{b,fp:s("footprint_m2"),gfa:s("gfa_m2"),homes:s("homes"),res:s("residents"),jobs:s("jobs")});
+    p.gsi=p.fp/p.plot_m2;p.far=p.gfa/p.plot_m2;}
+}
+function rzHitsBuilding(b){if(!RZ)return false;const c=centroid(b.p);
+  if(RZ.plots.some(p=>!RZ_KEPT.includes(p.id)&&inPoly(c[0],c[1],p.p)))return true;
+  return RZ.blds.some(n=>n.p.some(q=>inPoly(q[0],q[1],b.p))||b.p.some(q=>inPoly(q[0],q[1],n.p)));}
+const v2=r=>r.map(q=>new THREE.Vector2(q[0],q[1]));
+function shapeR(rings){const s=new THREE.Shape(v2(rings[0]));for(const h of rings.slice(1))s.holes.push(new THREE.Path(v2(h)));return s;}
+function flatR(rings,y,color){let g=new THREE.ShapeGeometry(shapeR(rings));g.rotateX(-Math.PI/2);g.translate(0,y,0);const m=new THREE.Mesh(g,new THREE.MeshLambertMaterial({color}));m.receiveShadow=true;return m;}
+function extrudeR(rings,h){let g=new THREE.ExtrudeGeometry(shapeR(rings),{depth:h,bevelEnabled:false});if(g.index)g=g.toNonIndexed();g.rotateX(-Math.PI/2);return g;}
+// density ramp on FAR (GFZ): 1.4 → 2.3
+const FAR_STOPS=["#F4E6C4","#EBB77A","#D1763F","#A23B2A"];
+function farColor(f){const t=Math.min(Math.max((f-1.4)/0.9,0),1)*3,k=Math.min(Math.floor(t),2);return "#"+new THREE.Color(FAR_STOPS[k]).lerp(new THREE.Color(FAR_STOPS[k+1]),t-k).getHexString();}
+function buildRz(){if(!RZ)return;
+  const edge=new THREE.LineBasicMaterial({color:"#6E5A4A"});
+  for(const p of RZ.plots){const car=p.kind==="car_park";
+    const m=flatR(p.rings,0.27,car?RZ_CAR:RZ_USE[p.use]||"#E6DED2");m.userData={kind:"rzp",p};groups.rz.add(m);pickables.push(m);
+    groups.rz.add(line(p.p,0.3,car?"#5F6B78":"#8A7A6A",false,true));
+    if(car&&p.levels>1){const g=extrudeR(p.rings,p.levels*3);const v=new THREE.Mesh(g,new THREE.MeshLambertMaterial({color:RZ_CAR,transparent:true,opacity:.85}));v.castShadow=true;v.userData={kind:"rzp",p};groups.rz.add(v);pickables.push(v);}
+    const c=centroid(p.p);
+    if(car)addTag(`${p.id} · ${p.spaces} spaces`,c[0],c[1],(p.levels>1?p.levels*3:0)+2,"rz","rz");
+    else if(p.kind==="open_space"&&!RZ_KEPT.includes(p.id))addTag(p.use==="park"?"Gateway park":"Pocket park",c[0],c[1],2,"rz","rz");
+    // density fill: the plots with new buildings, coloured by FAR
+    if(p.b.length){const d=flatR(p.rings,0.33,farColor(p.far));d.userData={kind:"rzp",p};groups.rzD.add(d);pickables.push(d);
+      groups.rzD.add(line(p.p,0.36,"#5A2A1E",false,true));
+      const top=Math.max(...p.b.map(b=>b.height_m));addTag(`${p.id} · FAR ${f2(p.far)}`,c[0],c[1],top+3,"dn","rzD");}
+  }
+  for(const b of RZ.blds){const g=extrudeR(b.rings,b.height_m);const m=new THREE.Mesh(g,new THREE.MeshLambertMaterial({color:b.use.startsWith("housing")?RZ_USE.housing:RZ_USE.mixed}));
+    m.castShadow=m.receiveShadow=true;m.userData={kind:"rzb",b};groups.rz.add(m);pickables.push(m);groups.rz.add(new THREE.LineSegments(new THREE.EdgesGeometry(g),edge));}
+  // one tag per plot with buildings, as on the plan sheet: plot · storeys · height
+  for(const p of RZ.plots.filter(p=>p.b.length)){const c=centroid(p.p),b=p.b[0];addTag(`${p.id} · ${b.storeys}F · ${Math.round(b.height_m)} m`,c[0],c[1],b.height_m+2,"rz","rzS");}
+  rzTable();
+}
+function rzTable(){
+  const P=RZ.plots.filter(p=>p.b.length).sort((a,b)=>b.far-a.far);
+  const tot=P.reduce((a,p)=>({plot:a.plot+p.plot_m2,fp:a.fp+p.fp,gfa:a.gfa+p.gfa,homes:a.homes+p.homes,res:a.res+p.res,jobs:a.jobs+p.jobs}),{plot:0,fp:0,gfa:0,homes:0,res:0,jobs:0});
+  const n=v=>Math.round(v).toLocaleString("en");
+  $("rzDensT").innerHTML=P.map(p=>`<tr><td><span class="sw" style="background:${farColor(p.far)}"></span>${p.id}</td><td class="n">${f2(p.gsi)}</td><td class="n">${f2(p.far)}</td><td class="n">${n(p.homes)}</td><td class="n">${n(p.res)}</td></tr>`).join("")
+    +`<tr class="tot"><td>Total</td><td class="n">${f2(tot.fp/tot.plot)}</td><td class="n">${f2(tot.gfa/tot.plot)}</td><td class="n">${n(tot.homes)}</td><td class="n">${n(tot.res)}</td></tr>`;
+  // residents near Rießnerstraße against the ≈3,000 an active street needs (35 homes/ha, Committee for Sydney)
+  const ours=D.massing.reduce((a,m)=>a+people(m),0),all=tot.res+ours,need=3000,pc=Math.round(all/need*100);
+  $("rzBar").innerHTML=`<span style="width:${tot.res/need*100}%;background:#D1763F"></span><span style="width:${ours/need*100}%;background:${PROP}"></span>`;
+  $("rzDensN").innerHTML=`Net density on the ${P.length} building plots: <b>${n(tot.homes/(tot.plot/1e4))} homes/ha</b>, ${n(tot.jobs)} jobs. The plan adds <b>${n(tot.res)}</b> residents; with our H1, H2, H4 (${n(ours)}) that is <b>${n(all)}</b>, about ${pc} % of the ≈3,000 an active street needs (35 homes/ha within 300 m, Committee for Sydney). GSI = footprint ÷ plot, FAR = floor area ÷ plot (GFZ).`;
+}
 function applyToggles(){
   groups.belt.visible=$("tBelt").checked;groups.beltT.visible=$("tBelt").checked&&$("tTrees").checked;groups.beltOldT.visible=!$("tBelt").checked&&$("tTrees").checked;groups.beltOldB.visible=!$("tBelt").checked&&$("tExist").checked;
+  groups.rz.visible=$("tRz").checked;groups.rzOldB.visible=!$("tRz").checked&&$("tExist").checked;groups.rzD.visible=$("tRzD").checked;$("rzDens").hidden=!$("tRzD").checked;
   groups.streets.visible=$("tStreets").checked;
   groups.trees.visible=$("tTrees").checked;
   groups.parcels.visible=$("tParc").checked;
@@ -570,13 +638,13 @@ function applyToggles(){
   groups.exist.visible=$("tExist").checked;
   groups.site.visible=$("tExist").checked&&!$("tProp").checked;
   groups.prop.visible=$("tProp").checked;groups.hub.visible=$("tHub").checked;groups.bound.visible=$("tBound").checked;
-  for(const t of tags){t.on=t.group===null||(t.group==="names"?$("tNames").checked:t.group==="streets"?$("tStreets").checked&&$("tSNames").checked:groups[t.group]?.visible);}
+  for(const t of tags){t.on=t.group===null||(t.group==="rzS"?groups.rz.visible&&!groups.rzD.visible:false)||(t.group==="names"?$("tNames").checked:t.group==="streets"?$("tStreets").checked&&$("tSNames").checked:groups[t.group]?.visible);}
 }
-["tBelt","tNewP","tParc","tTrees","tStreets","tSNames","tExist","tProp","tHub","tBound","tNames"].forEach(id=>$(id).addEventListener("change",applyToggles));
+["tRz","tRzD","tBelt","tNewP","tParc","tTrees","tStreets","tSNames","tExist","tProp","tHub","tBound","tNames"].forEach(id=>$(id).addEventListener("change",applyToggles));
 function setMode(m){mode=m;$("mUse").setAttribute("aria-pressed",m==="use");$("mHeight").setAttribute("aria-pressed",m==="height");legend();bMeshes.forEach(paint);}
 $("mUse").onclick=()=>setMode("use");$("mHeight").onclick=()=>setMode("height");legend();
 // views
-const VIEWS={all:[[260,900,1150],[60,0,-40]],h1:[[230,230,300],[10,0,-30]],gardens:[[500,190,140],[540,0,-95]],hub:[[-120,260,620],[220,0,300]],street:[[-175,4,-118],[40,12,-40]],top:[[60,1900,-38],[60,0,-40]]};
+const VIEWS={all:[[260,900,1150],[60,0,-40]],h1:[[230,230,300],[10,0,-30]],gardens:[[500,190,140],[540,0,-95]],hub:[[-120,260,620],[220,0,300]],rz:[[60,300,520],[190,0,230]],street:[[-175,4,-118],[40,12,-40]],top:[[60,1900,-38],[60,0,-40]]};
 let anim=null;
 function go(v){const [p,t]=VIEWS[v];const p0=camera.position.clone(),t0=controls.target.clone(),p1=new THREE.Vector3(...p),t1=new THREE.Vector3(...t);
   if(matchMedia("(prefers-reduced-motion: reduce)").matches){camera.position.copy(p1);controls.target.copy(t1);return;}
@@ -612,6 +680,13 @@ canvas.addEventListener("pointerup",e=>{canvas.style.cursor="grab";if(!down||Mat
   else if(hit.object.userData.kind==="parcel"){const p=PARC[hit.object.geometry.userData.owner[hit.faceIndex]];
     show("Parcel "+p.nr,[["District",p.fl],["Area",p.a.toLocaleString("en")+" m²"],["Location",p.l||"–"],["Use",parcelUse(p.u)]]);}
   else if(hit.object.userData.kind==="unit"){const u=hit.object.userData.u;show("Small commercial unit (proposed)",[["Use",u.use],["Storeys",u.f],["Height",u.h+" m"],["Footprint",u.area+" m²"],["Floor area",u.area*u.f+" m²"]]);}
+  else if(hit.object.userData.kind==="rzb"){const b=hit.object.userData.b,n=v=>Math.round(v).toLocaleString("en");
+    show(`${b.id} · ${b.name}`,[["Use",b.use],["Form",b.form],["Storeys",b.storeys],["Height",b.height_m+" m"],["Footprint",n(b.footprint_m2)+" m²"],["Floor area",n(b.gfa_m2)+" m²"],["Shops / offices / flats",`${n(b.shop_m2)} / ${n(b.office_m2)} / ${n(b.flats_m2)} m²`],["Homes",n(b.homes)],["People",n(b.residents)],["Jobs",n(b.jobs)],["Source","Kimia & Jeiran, rule-based"]]);}
+  else if(hit.object.userData.kind==="rzp"){const p=hit.object.userData.p,n=v=>Math.round(v).toLocaleString("en");
+    const rows=[["Use",p.use],["Plot area",n(p.plot_m2)+" m²"]];
+    if(p.kind==="car_park")rows.push(["Spaces",p.spaces],["Levels",p.levels]);
+    if(p.b.length)rows.push(["Buildings",p.b.length],["GSI",f2(p.gsi)],["FAR (GFZ)",f2(p.far)],["Homes",n(p.homes)],["People",n(p.res)],["Jobs",n(p.jobs)]);
+    show(`${p.id} · ${p.name}`,rows);}
   else if(hit.object.userData.kind==="hub"){const h=hit.object.userData.h;show("Mobility hub (simplified)",[["Status","Open in 2030"],["Height",h.h+" m"],["Footprint",h.a.toLocaleString("en")+" m²"]]);}
   if(prev!==sel)bMeshes.forEach(paint);
 });
@@ -627,7 +702,7 @@ function frame(now){requestAnimationFrame(frame);if(anim)anim(now);controls.upda
     if(tmp.z>1||tmp.x<-1.1||tmp.x>1.1||tmp.y<-1.1||tmp.y>1.1){t.el.style.display="none";continue}
     t.el.style.display="block";t.el.style.left=((tmp.x+1)/2*w).toFixed(1)+"px";t.el.style.top=((1-tmp.y)/2*h).toFixed(1)+"px";}}
 requestAnimationFrame(frame);
-Promise.all([getJSON("context.json","context"),getJSON("buildings.json","buildings"),getJSON("trees.json","trees"),getJSON("parcels.json","parcels"),getJSON("newparcels.json","new plots")]).then(([c,b,t,pc,np])=>{D=c;D.massing=[...H1BLOCKS,...D.massing.filter(m=>m.s!=="H1")];
+Promise.all([getJSON("context.json","context"),getJSON("buildings.json","buildings"),getJSON("trees.json","trees"),getJSON("parcels.json","parcels"),getJSON("newparcels.json","new plots"),getJSON("riessner_plan.geojson","Rießnerstraße plan")]).then(([c,b,t,pc,np,rz])=>{D=c;rzLoad(rz);D.massing=[...H1BLOCKS,...D.massing.filter(m=>m.s!=="H1")];
   // keep the green strip off Industriestraße: clamp each (densified) edge point to 1 m west of the kerb (centreline − 4.5 m road half-width − 1 m)
   {const cx=y=>{let best=null,bd=1e9;for(const s of c.streets.filter(s=>s.n==="Industriestraße"))for(let i=0;i<s.p.length-1;i++){const [a,b]=[s.p[i],s.p[i+1]];const lo=Math.min(a[1],b[1]),hi=Math.max(a[1],b[1]);if(y>=lo&&y<=hi&&hi>lo){const x=a[0]+(b[0]-a[0])*(y-a[1])/(b[1]-a[1]);const d=Math.abs(x-60);if(d<bd){bd=d;best=x;}}}return best;};
    for(const q of np.filter(q=>q.pub===2)){const out=[];const P=q.p;for(let i=0;i<P.length;i++){const a=P[i],b=P[(i+1)%P.length];const n=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/2));for(let k=0;k<n;k++){const t=k/n;let x=a[0]+(b[0]-a[0])*t,y=a[1]+(b[1]-a[1])*t;const r=cx(y);if(r!==null)x=Math.min(x,r-5.5);out.push([x,y]);}}q.p=out;q.a=Math.round(polyArea(out));}}
